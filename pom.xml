@@ -30,7 +30,7 @@
          the mandatory -Dqits.variant=oauth|forwardauth|local auth profiles. -->
     <groupId>eu.wohlben.qits</groupId>
     <artifactId>qits-projects</artifactId>
-    <version>2026.1211.113532</version>
+    <version>2026.1211.134043</version>
     <packaging>pom</packaging>
     <name>qits-projects</name>
 
@@ -262,7 +262,7 @@
         <!-- qits-system's golden masters (epic qits-1481): the lease, work-volume and target doors
              targethost/HttpSystemLeases calls (contracts/consumer/SystemContract), recorded for the
              DESK tenant. The same rule: a qits-maintenance bump moves it. -->
-        <qits.system-golden-masters.version>2026.1210.232024</qits.system-golden-masters.version>
+        <qits.system-golden-masters.version>2026.1211.114629</qits.system-golden-masters.version>
         <!-- qits-release's and qits-artifacts' golden masters (epic qits-3743): repository archive
              checks open release requests, opens wrapper removal release requests, and optionally
              purges published artifacts. Moved by qits-maintenance like every other pin. -->
