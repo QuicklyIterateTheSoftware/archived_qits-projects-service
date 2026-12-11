@@ -1430,6 +1430,133 @@
         "references": {
           "qits-call": {
             "app": "qits-maintenance-service",
+            "operationId": "getRepositoryArchiveBlockers"
+          },
+          "qits-trigger": {
+            "app": "qits-projects-service",
+            "kind": "operation",
+            "operationId": "archiveRepository"
+          }
+        }
+      },
+      "description": "archiveRepository: getRepositoryArchiveBlockers",
+      "key": "5567670e",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a repository with archive blockers",
+          "params": {
+            "repoName": "contract-provider-service"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/maintenance/api/repositories/${repoName}/archive-blockers",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/maintenance/api/repositories/contract-provider-service/archive-blockers"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "blocked": true,
+            "blockers": [
+              {
+                "pacts": true,
+                "pins": [
+                  "eu.wohlben.qits:contract-provider-client"
+                ],
+                "repository": "contract-consumer-service"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.blocked": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.blockers": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.blockers[*].pacts": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.blockers[*].pins": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.blockers[*].pins[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.blockers[*].repository": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-maintenance-service",
             "operationId": "getRepositoryDownstream"
           },
           "qits-trigger": {

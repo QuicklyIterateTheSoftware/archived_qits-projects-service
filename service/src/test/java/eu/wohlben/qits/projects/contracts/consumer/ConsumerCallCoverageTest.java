@@ -100,11 +100,7 @@ class ConsumerCallCoverageTest {
               + CiContract.MISSING_PUBLISH_RUN
               + "' and goes in with the golden-masters bump that brings it",
           "eu.wohlben.qits.projects.wiring.HttpGitHubBackupTwinRenamer#rename",
-          "calls external GitHub REST API (api.github.com), not a qits platform service",
-          "eu.wohlben.qits.projects.maintenancehost.HttpArchiveBlockers#check",
-          "epic qits-3743: awaits qits-maintenance-service publishing"
-              + " getRepositoryArchiveBlockers in qits-maintenance-golden-masters; add its row"
-              + " to MaintenanceContract when qits.maintenance-golden-masters.version is bumped");
+          "calls external GitHub REST API (api.github.com), not a qits platform service");
 
   /**
    * Rows whose call stands in for a client the test cannot run itself: row description to the

@@ -1,7 +1,9 @@
 package eu.wohlben.qits.projects.contracts.consumer;
 
 import eu.wohlben.qits.projects.contracts.consumer.ConsumerRow.Trigger;
+import eu.wohlben.qits.projects.control.ArchiveBlockersCheck;
 import eu.wohlben.qits.projects.control.ReleaseRequestAutomations;
+import eu.wohlben.qits.projects.maintenancehost.HttpArchiveBlockers;
 import eu.wohlben.qits.projects.maintenancehost.HttpAutomationKinds;
 import eu.wohlben.qits.projects.maintenancehost.HttpDependencyChanges;
 import eu.wohlben.qits.projects.maintenancehost.HttpDownstreamComponents;
@@ -313,5 +315,34 @@ final class MaintenanceContract {
                       automations(base)
                           .rerun(p.get("repoName"), p.get("requestId"), p.get("kind"))
                           .wasAccepted()),
-              "POST .../automations/{kind}/runs answering 2xx with the new run's id"));
+              "POST .../automations/{kind}/runs answering 2xx with the new run's id"),
+          new ConsumerRow(
+              PROVIDER,
+              APP,
+              "getRepositoryArchiveBlockers",
+              "a repository with archive blockers",
+              "GET",
+              "/maintenance/api/repositories/{repoName}/archive-blockers",
+              Map.of(),
+              null,
+              List.of(
+                  "$.blocked",
+                  "$.blockers[*].repository",
+                  "$.blockers[*].pacts",
+                  "$.blockers[*].pins"),
+              200,
+              Trigger.operation("archiveRepository"),
+              (base, p) -> {
+                ArchiveBlockersCheck.Result result =
+                    Fields.with(
+                            new HttpArchiveBlockers(RowClients.clients()),
+                            "maintenanceUrl", Optional.of(base),
+                            "bearer", BEARER)
+                        .check(p.get("repoName"));
+                assertTrue(result.ok());
+                assertTrue(result.blocked());
+                assertFalse(result.blockers().isEmpty());
+              },
+              "GET .../repositories/{repoName}/archive-blockers answering 200 with blocked=true"
+                  + " and blockers[] holding repository, pacts and pins"));
 }
