@@ -6016,7 +6016,10 @@
             "instants": [],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "RepositoryDeleted"
+          ]
         },
         {
           "operationId": "getRepository",
@@ -6238,6 +6241,7 @@
           "operationId": "archiveRepository",
           "method": "POST",
           "path": "/projects/api/repositories/{repositoryId}/archive",
+          "body": {},
           "status": 200,
           "file": "a-repository-whose-main-already-says-it-is-archived/archiveRepository.json",
           "frozen": {

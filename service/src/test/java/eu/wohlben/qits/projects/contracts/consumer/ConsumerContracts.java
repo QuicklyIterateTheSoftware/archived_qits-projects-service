@@ -25,6 +25,8 @@ final class ConsumerContracts {
             CiContract.ROWS,
             DeploymentsContract.ROWS,
             MaintenanceContract.ROWS,
+            ReleaseContract.ROWS,
+            ArtifactsContract.ROWS,
             WorkspacesContract.ROWS,
             IdpContract.ROWS,
             ContainersContract.ROWS,

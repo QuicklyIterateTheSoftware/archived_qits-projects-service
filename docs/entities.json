@@ -3106,9 +3106,9 @@
         },
         {
           "type" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "via",
-          "via" : "eu.wohlben.qits.projects.control.ReleaseRequests$Asked",
-          "site" : "RepositoryArchive.apply(String, boolean, String)"
+          "kind" : "assembler",
+          "via" : null,
+          "site" : "RepositoryArchive.archive(String, boolean)"
         },
         {
           "type" : "eu.wohlben.qits.projects.dto.RepositoryBackupResetDto",
@@ -3271,7 +3271,7 @@
           "method" : "POST",
           "path" : "/repositories/{repoId}/archive",
           "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
+          "kind" : "returns",
           "cardinality" : "single"
         },
         {
@@ -3671,7 +3671,7 @@
           "method" : "POST",
           "path" : "/repositories/{repoId}/unarchive",
           "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
+          "kind" : "returns",
           "cardinality" : "single"
         },
         {
@@ -4689,12 +4689,6 @@
           "site" : "ReleaseRequests.movesOf(Map)"
         },
         {
-          "type" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "via",
-          "via" : "eu.wohlben.qits.projects.control.ReleaseRequests$Asked",
-          "site" : "RepositoryArchive.apply(String, boolean, String)"
-        },
-        {
           "type" : "eu.wohlben.qits.projects.dto.SubmoduleChangesDto",
           "kind" : "via",
           "via" : "eu.wohlben.qits.projects.control.ReleaseRequests$SubmoduleTarget",
@@ -4722,14 +4716,6 @@
           "path" : "/repositories/{repoId}/release-requests/{requestId}/approve",
           "dto" : "eu.wohlben.qits.projects.api.ReleaseRequestController$ApproveReleaseRequest$Response",
           "kind" : "returns",
-          "cardinality" : "single"
-        },
-        {
-          "operationId" : "archiveRepository",
-          "method" : "POST",
-          "path" : "/repositories/{repoId}/archive",
-          "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
           "cardinality" : "single"
         },
         {
@@ -4930,14 +4916,6 @@
           "path" : "/repositories/{repoId}/release-requests/{requestId}/sources/priority",
           "dto" : "eu.wohlben.qits.projects.api.ReleaseRequestController$SetReleaseSourcePriority$Response",
           "kind" : "returns",
-          "cardinality" : "single"
-        },
-        {
-          "operationId" : "unarchiveRepository",
-          "method" : "POST",
-          "path" : "/repositories/{repoId}/unarchive",
-          "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
           "cardinality" : "single"
         },
         {
@@ -5187,12 +5165,6 @@
           "kind" : "via",
           "via" : "eu.wohlben.qits.projects.control.ReleaseRequests$Page",
           "site" : "Page.moves()"
-        },
-        {
-          "type" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "via",
-          "via" : "eu.wohlben.qits.projects.dto.ReleaseRequestDto",
-          "site" : "RepositoryArchive.apply(String, boolean, String)"
         }
       ],
       "operations" : [
@@ -5210,14 +5182,6 @@
           "path" : "/repositories/{repoId}/release-requests/{requestId}/approve",
           "dto" : "eu.wohlben.qits.projects.api.ReleaseRequestController$ApproveReleaseRequest$Response",
           "kind" : "returns",
-          "cardinality" : "single"
-        },
-        {
-          "operationId" : "archiveRepository",
-          "method" : "POST",
-          "path" : "/repositories/{repoId}/archive",
-          "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
           "cardinality" : "single"
         },
         {
@@ -5354,14 +5318,6 @@
           "path" : "/repositories/{repoId}/release-requests/{requestId}/sources/priority",
           "dto" : "eu.wohlben.qits.projects.api.ReleaseRequestController$SetReleaseSourcePriority$Response",
           "kind" : "returns",
-          "cardinality" : "single"
-        },
-        {
-          "operationId" : "unarchiveRepository",
-          "method" : "POST",
-          "path" : "/repositories/{repoId}/unarchive",
-          "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
           "cardinality" : "single"
         },
         {
@@ -5591,12 +5547,6 @@
           "kind" : "via",
           "via" : "eu.wohlben.qits.projects.control.ReleaseRequests$Page",
           "site" : "Page.moves()"
-        },
-        {
-          "type" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "via",
-          "via" : "eu.wohlben.qits.projects.dto.ReleaseRequestDto",
-          "site" : "RepositoryArchive.apply(String, boolean, String)"
         }
       ],
       "operations" : [
@@ -5614,14 +5564,6 @@
           "path" : "/repositories/{repoId}/release-requests/{requestId}/approve",
           "dto" : "eu.wohlben.qits.projects.api.ReleaseRequestController$ApproveReleaseRequest$Response",
           "kind" : "returns",
-          "cardinality" : "single"
-        },
-        {
-          "operationId" : "archiveRepository",
-          "method" : "POST",
-          "path" : "/repositories/{repoId}/archive",
-          "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
           "cardinality" : "single"
         },
         {
@@ -5729,14 +5671,6 @@
           "cardinality" : "single"
         },
         {
-          "operationId" : "unarchiveRepository",
-          "method" : "POST",
-          "path" : "/repositories/{repoId}/unarchive",
-          "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
-          "cardinality" : "single"
-        },
-        {
           "operationId" : "waiveReleaseRequestAutomations",
           "method" : "POST",
           "path" : "/repositories/{repoId}/release-requests/{requestId}/automations/waivers",
@@ -5833,12 +5767,6 @@
           "kind" : "via",
           "via" : "eu.wohlben.qits.projects.control.ReleaseRequests$Page",
           "site" : "Page.moves()"
-        },
-        {
-          "type" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "via",
-          "via" : "eu.wohlben.qits.projects.control.ReleaseRequests$Asked",
-          "site" : "RepositoryArchive.apply(String, boolean, String)"
         }
       ],
       "operations" : [
@@ -5856,14 +5784,6 @@
           "path" : "/repositories/{repoId}/release-requests/{requestId}/approve",
           "dto" : "eu.wohlben.qits.projects.dto.ReleaseRequestDto",
           "kind" : "returns",
-          "cardinality" : "single"
-        },
-        {
-          "operationId" : "archiveRepository",
-          "method" : "POST",
-          "path" : "/repositories/{repoId}/archive",
-          "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
           "cardinality" : "single"
         },
         {
@@ -5968,14 +5888,6 @@
           "path" : "/repositories/{repoId}/release-requests/{requestId}/sources/priority",
           "dto" : "eu.wohlben.qits.projects.dto.ReleaseRequestDto",
           "kind" : "returns",
-          "cardinality" : "single"
-        },
-        {
-          "operationId" : "unarchiveRepository",
-          "method" : "POST",
-          "path" : "/repositories/{repoId}/unarchive",
-          "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
           "cardinality" : "single"
         },
         {
@@ -6267,12 +6179,6 @@
           "kind" : "via",
           "via" : "eu.wohlben.qits.projects.dto.ReleaseRequestItemDto",
           "site" : "ReleaseRequestItemDto.workItem()"
-        },
-        {
-          "type" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "via",
-          "via" : "eu.wohlben.qits.projects.control.ReleaseRequests$Asked",
-          "site" : "RepositoryArchive.apply(String, boolean, String)"
         }
       ],
       "operations" : [
@@ -6290,14 +6196,6 @@
           "path" : "/repositories/{repoId}/release-requests/{requestId}/approve",
           "dto" : "eu.wohlben.qits.projects.api.ReleaseRequestController$ApproveReleaseRequest$Response",
           "kind" : "returns",
-          "cardinality" : "single"
-        },
-        {
-          "operationId" : "archiveRepository",
-          "method" : "POST",
-          "path" : "/repositories/{repoId}/archive",
-          "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
           "cardinality" : "single"
         },
         {
@@ -6434,14 +6332,6 @@
           "path" : "/repositories/{repoId}/release-requests/{requestId}/sources/priority",
           "dto" : "eu.wohlben.qits.projects.api.ReleaseRequestController$SetReleaseSourcePriority$Response",
           "kind" : "returns",
-          "cardinality" : "single"
-        },
-        {
-          "operationId" : "unarchiveRepository",
-          "method" : "POST",
-          "path" : "/repositories/{repoId}/unarchive",
-          "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
           "cardinality" : "single"
         },
         {
@@ -6845,12 +6735,6 @@
           "kind" : "via",
           "via" : "eu.wohlben.qits.projects.dto.ReleaseRequestDto",
           "site" : "ReleaseRequestDto.sourceMoves()"
-        },
-        {
-          "type" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "via",
-          "via" : "eu.wohlben.qits.projects.dto.ReleaseRequestDto",
-          "site" : "RepositoryArchive.apply(String, boolean, String)"
         }
       ],
       "operations" : [
@@ -6868,14 +6752,6 @@
           "path" : "/repositories/{repoId}/release-requests/{requestId}/approve",
           "dto" : "eu.wohlben.qits.projects.api.ReleaseRequestController$ApproveReleaseRequest$Response",
           "kind" : "returns",
-          "cardinality" : "single"
-        },
-        {
-          "operationId" : "archiveRepository",
-          "method" : "POST",
-          "path" : "/repositories/{repoId}/archive",
-          "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
           "cardinality" : "single"
         },
         {
@@ -6964,14 +6840,6 @@
           "path" : "/repositories/{repoId}/release-requests/{requestId}/sources/priority",
           "dto" : "eu.wohlben.qits.projects.api.ReleaseRequestController$SetReleaseSourcePriority$Response",
           "kind" : "returns",
-          "cardinality" : "single"
-        },
-        {
-          "operationId" : "unarchiveRepository",
-          "method" : "POST",
-          "path" : "/repositories/{repoId}/unarchive",
-          "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
           "cardinality" : "single"
         },
         {
@@ -7245,12 +7113,6 @@
           "kind" : "via",
           "via" : "eu.wohlben.qits.projects.control.ReleaseRequests$Page",
           "site" : "Page.moves()"
-        },
-        {
-          "type" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "via",
-          "via" : "eu.wohlben.qits.projects.dto.ReleaseRequestDto",
-          "site" : "RepositoryArchive.apply(String, boolean, String)"
         }
       ],
       "operations" : [
@@ -7268,14 +7130,6 @@
           "path" : "/repositories/{repoId}/release-requests/{requestId}/approve",
           "dto" : "eu.wohlben.qits.projects.api.ReleaseRequestController$ApproveReleaseRequest$Response",
           "kind" : "returns",
-          "cardinality" : "single"
-        },
-        {
-          "operationId" : "archiveRepository",
-          "method" : "POST",
-          "path" : "/repositories/{repoId}/archive",
-          "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
           "cardinality" : "single"
         },
         {
@@ -7388,14 +7242,6 @@
           "path" : "/repositories/{repoId}/release-requests/{requestId}/sources/priority",
           "dto" : "eu.wohlben.qits.projects.api.ReleaseRequestController$SetReleaseSourcePriority$Response",
           "kind" : "returns",
-          "cardinality" : "single"
-        },
-        {
-          "operationId" : "unarchiveRepository",
-          "method" : "POST",
-          "path" : "/repositories/{repoId}/unarchive",
-          "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
           "cardinality" : "single"
         },
         {
@@ -7720,9 +7566,9 @@
         },
         {
           "type" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "via",
-          "via" : "eu.wohlben.qits.projects.control.ReleaseRequests$Asked",
-          "site" : "RepositoryArchive.apply(String, boolean, String)"
+          "kind" : "assembler",
+          "via" : null,
+          "site" : "RepositoryArchive.archive(String, boolean)"
         },
         {
           "type" : "eu.wohlben.qits.projects.dto.RepositoryBackupResetDto",
@@ -7895,7 +7741,7 @@
           "method" : "POST",
           "path" : "/repositories/{repoId}/archive",
           "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
+          "kind" : "returns",
           "cardinality" : "single"
         },
         {
@@ -8167,7 +8013,7 @@
           "method" : "POST",
           "path" : "/repositories/{repoId}/unarchive",
           "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
+          "kind" : "returns",
           "cardinality" : "single"
         },
         {
@@ -8520,9 +8366,9 @@
         },
         {
           "type" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "via",
-          "via" : "eu.wohlben.qits.projects.control.ReleaseRequests$Asked",
-          "site" : "RepositoryArchive.apply(String, boolean, String)"
+          "kind" : "assembler",
+          "via" : null,
+          "site" : "RepositoryArchive.archive(String, boolean)"
         },
         {
           "type" : "eu.wohlben.qits.projects.dto.RepositoryCoordinatesDto",
@@ -8617,7 +8463,7 @@
           "method" : "POST",
           "path" : "/repositories/{repoId}/archive",
           "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
+          "kind" : "returns",
           "cardinality" : "single"
         },
         {
@@ -8777,7 +8623,7 @@
           "method" : "POST",
           "path" : "/repositories/{repoId}/unarchive",
           "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
+          "kind" : "returns",
           "cardinality" : "single"
         },
         {
@@ -8973,12 +8819,6 @@
           "kind" : "via",
           "via" : "eu.wohlben.qits.projects.dto.ReleaseRequestDto",
           "site" : "ReleaseRequestDto.sourceMoves()"
-        },
-        {
-          "type" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "via",
-          "via" : "eu.wohlben.qits.projects.dto.ReleaseRequestDto",
-          "site" : "RepositoryArchive.apply(String, boolean, String)"
         }
       ],
       "operations" : [
@@ -8996,14 +8836,6 @@
           "path" : "/repositories/{repoId}/release-requests/{requestId}/approve",
           "dto" : "eu.wohlben.qits.projects.api.ReleaseRequestController$ApproveReleaseRequest$Response",
           "kind" : "returns",
-          "cardinality" : "single"
-        },
-        {
-          "operationId" : "archiveRepository",
-          "method" : "POST",
-          "path" : "/repositories/{repoId}/archive",
-          "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
           "cardinality" : "single"
         },
         {
@@ -9092,14 +8924,6 @@
           "path" : "/repositories/{repoId}/release-requests/{requestId}/sources/priority",
           "dto" : "eu.wohlben.qits.projects.api.ReleaseRequestController$SetReleaseSourcePriority$Response",
           "kind" : "returns",
-          "cardinality" : "single"
-        },
-        {
-          "operationId" : "unarchiveRepository",
-          "method" : "POST",
-          "path" : "/repositories/{repoId}/unarchive",
-          "dto" : "eu.wohlben.qits.projects.dto.RepositoryArchiveDto",
-          "kind" : "schema",
           "cardinality" : "single"
         },
         {

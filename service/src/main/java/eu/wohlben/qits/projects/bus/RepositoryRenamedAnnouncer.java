@@ -43,4 +43,29 @@ public class RepositoryRenamedAnnouncer implements RepositoryAnnouncer {
       String projectId, String repositoryId, String oldName, String newName, Instant renamedAt) {
     bus.publish(new RepositoryRenamed(slugs.orId(projectId), repositoryId, oldName, newName, renamedAt));
   }
+
+  @Override
+  public void onRepositoryArchived(
+      String projectId, String repositoryId, String oldName, String newName, Instant archivedAt) {
+    bus.publish(
+        new RepositoryArchived(slugs.orId(projectId), repositoryId, oldName, newName, archivedAt));
+  }
+
+  @Override
+  public void onRepositoryUnarchived(
+      String projectId,
+      String repositoryId,
+      String oldName,
+      String newName,
+      Instant unarchivedAt) {
+    bus.publish(
+        new RepositoryUnarchived(
+            slugs.orId(projectId), repositoryId, oldName, newName, unarchivedAt));
+  }
+
+  @Override
+  public void onRepositoryDeleted(
+      String projectId, String repositoryId, String name, Instant deletedAt) {
+    bus.publish(new RepositoryDeleted(slugs.orId(projectId), repositoryId, name, deletedAt));
+  }
 }

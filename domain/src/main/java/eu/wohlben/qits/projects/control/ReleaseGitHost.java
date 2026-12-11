@@ -100,6 +100,25 @@ public interface ReleaseGitHost {
    *     release makes carries the version bump and nothing else; this parameter stays because the
    *     primitive is the git host's and a writer of pins is exactly what it is for.
    */
+  default Answer<String> commit(
+      String repoId,
+      String projectId,
+      String repoName,
+      String ref,
+      String parent,
+      String expectedOld,
+      String message,
+      Map<String, String> files,
+      Map<String, String> gitlinks) {
+    return commit(
+        repoId, projectId, repoName, ref, parent, expectedOld, message, files, gitlinks, List.of());
+  }
+
+  /**
+   * {@link #commit(String, String, String, String, String, String, String, Map, Map)} with paths to
+   * delete from the tree (blobs or mode-160000 submodule gitlinks) via qits-githost's {@code
+   * deletePaths} field.
+   */
   Answer<String> commit(
       String repoId,
       String projectId,
@@ -109,7 +128,8 @@ public interface ReleaseGitHost {
       String expectedOld,
       String message,
       Map<String, String> files,
-      Map<String, String> gitlinks);
+      Map<String, String> gitlinks,
+      List<String> deletePaths);
 
   /**
    * Where a branch of a repository stands right now — the sha its {@code refs/heads/<branch>}

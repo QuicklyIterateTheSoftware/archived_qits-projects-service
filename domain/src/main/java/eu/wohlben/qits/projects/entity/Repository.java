@@ -106,6 +106,17 @@ public class Repository extends PanacheEntityBase implements CausedRow {
   public String lastBackupDetail;
 
   /**
+   * Whether this repository is archived in the catalog (epic qits-3743, V86). Archiving renames the
+   * repository to {@code archived_<name>}, updates this flag, and records {@link #archivedAt}.
+   */
+  @Column(name = "archived", nullable = false)
+  public boolean archived;
+
+  /** When this repository was archived; null while not archived (epic qits-3743, V86). */
+  @Column(name = "archived_at")
+  public java.time.Instant archivedAt;
+
+  /**
    * How many times this repository's name set has changed — the {@code revision} the git host's
    * name index orders pushes by (V45, qits-1215). Bumped only by {@code RepositoryNameRepository}'s
    * JPQL increment, in the transaction that changed the names.

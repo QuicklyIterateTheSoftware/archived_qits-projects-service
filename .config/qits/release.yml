@@ -27,6 +27,7 @@ contracts:
   # pacts/qits-projects-service_qits-eventstream-javalib_qits-events-service.json (qits-1163):
   # what the qits-eventstream library asks on this service's behalf, written by EventstreamPactTest.
   pacts:
+    qits-artifacts-goservice: { packages: [maven] }
     # qits-3258: qits-certificates-client's fetch (contracts/consumer/CertificatesPactTest).
     qits-certificates-service: { packages: [maven] }
     qits-ci-service: { packages: [maven] }
@@ -37,6 +38,7 @@ contracts:
     qits-idp-service: { packages: [maven] }
     qits-maintenance-service: { packages: [maven] }
     qits-projects-daemon: { packages: [maven] }
+    qits-release-service: { packages: [maven] }
     qits-system-service: { packages: [maven] }
     qits-workspaces-goservice: { packages: [maven] }
 userflows: qits-projects

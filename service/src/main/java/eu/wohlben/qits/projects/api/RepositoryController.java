@@ -1,5 +1,6 @@
 package eu.wohlben.qits.projects.api;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.wohlben.qits.projects.control.BackupPushService;
 import eu.wohlben.qits.projects.control.BuildStatusLedger;
 import eu.wohlben.qits.projects.control.CommitService;
@@ -19,6 +20,7 @@ import eu.wohlben.qits.projects.dto.RepositoryDto;
 import eu.wohlben.qits.projects.dto.SyncStatusDto;
 import eu.wohlben.qits.projects.entitieshost.CommitSubjectCompliance;
 import eu.wohlben.qits.projects.entitieshost.CommitSubjectsDto;
+import eu.wohlben.qits.projects.error.BadRequestException;
 import eu.wohlben.qits.projects.mapper.RepositoryMapper;
 import eu.wohlben.qits.projects.security.AgentAccess;
 import eu.wohlben.qits.projects.security.PersonCheck;
@@ -41,6 +43,7 @@ import java.util.List;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.parameters.RequestBody;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.jboss.resteasy.reactive.ResponseStatus;
 
@@ -68,8 +71,10 @@ public class RepositoryController {
 
   @Inject RepositoryMapper repositoryMapper;
 
-  /** The archive action (qits-1784) — see {@link #archive}. */
+  /** The archive action (epic qits-3743) — see {@link #archive}. */
   @Inject RepositoryArchive repositoryArchive;
+
+  private static final ObjectMapper ARCHIVE_BODY_MAPPER = new ObjectMapper();
 
   @Inject SecurityIdentity identity;
 
@@ -601,49 +606,55 @@ public class RepositoryController {
     return new SetMainBranchRequest.Response(repositoryMapper.toDto(repo));
   }
 
-  private static final String ARCHIVE_DESCRIPTION =
-      " Never a push to main: the edit is committed onto a branch and released through the"
-          + " repository's release request. Reads .config/qits/repository.yml at main; when it"
-          + " already says what was asked the answer is 200 with outcome unchanged and nothing is"
-          + " opened. Otherwise the file is edited as text, comments and every other key kept, and"
-          + " the edit is refused with 422 (error ARCHIVE_EDIT_REFUSED, nothing written) when the"
-          + " result would change anything but repository.archived or the file cannot be edited"
-          + " safely (a flow-style repository: {...}, a document that does not parse). The branch is"
-          + " created at main (or an existing one brought up to date with it), the edit committed"
-          + " onto it as chore(platform): <verb> <repository name>, and the branch asked for"
-          + " exactly as POST .../release-requests asks: it creates or JOINS the repository's open"
-          + " request. 202 with outcome requested, the branch, the commit and the release request's"
-          + " id and qualifiedId. The delivery desk (qits:desk) acts in its own project only.";
+  /** Optional options for archiving a repository (epic qits-3743). */
+  @Schema(
+      name = "ArchiveRepositoryRequest",
+      description = "Optional options when archiving a repository.")
+  public static record ArchiveRepositoryRequest(
+      @Schema(
+              description =
+                  "When true, purge the repository's published artifacts from qits-artifacts"
+                      + " before archiving. Defaults to false.")
+          Boolean purge) {}
 
   /**
-   * <b>Archive a repository</b> (qits-1784): ask for {@code repository.archived: true} in its {@code
-   * .config/qits/repository.yml}, as a commit on {@code archive/<name>} released through the
-   * repository's release request — the normal flow, never a push to main. qits-maintenance then
-   * gives the repository no dependency bumps unless its {@code maintenance.yml} asks for them.
-   * {@code RepositoryArchive} is the whole of it.
+   * <b>Archive a repository</b> (epic qits-3743): verifies no active deployments, active CI runs,
+   * open release requests, or live pact/artifact-pin dependents exist, optionally purges published
+   * artifacts, renames any GitHub backup twin to {@code archived_<name>}, atomically marks the
+   * repository archived and renames it to {@code archived_<name>} in the catalog, opens a wrapper
+   * release request on {@code qits-release} to remove the submodule entry when declared, and
+   * publishes {@code RepositoryArchived} and {@code RepositoryRenamed}.
    *
-   * <p>The desk holds it in its own project, as it holds the rename: the action writes no ref of
-   * its own making outside the normal flow, and the release it asks for is gated like any other.
+   * <p>The delivery desk ({@code qits:desk}) acts in its own project only.
    */
   @POST
   @Path("/{repoId}/archive")
-  // No body: a bodiless POST carries no Content-Type, which the class-level JSON would 415.
+  // Wildcard so bodiless POSTs without Content-Type (e.g. legacy CLI callers) still reach the door
+  // alongside JSON bodies like {"purge":true}.
   @Consumes(MediaType.WILDCARD)
   @jakarta.annotation.security.RolesAllowed({"qits:admin", "qits:admin-agent", "qits:desk-admin", "qits:desk"})
   @Operation(
       operationId = "archiveRepository",
-      summary = "Archive a repository through its release request",
+      summary = "Archive a repository in the catalog",
       description =
-          "Asks for repository.archived: true in the repository's .config/qits/repository.yml,"
-              + " on the branch archive/<repository name>; an absent file is created."
-              + ARCHIVE_DESCRIPTION)
-  @APIResponse(
-      responseCode = "202",
-      description = "The edit is committed on the branch and the branch is on a release request",
-      content = @Content(schema = @Schema(implementation = RepositoryArchiveDto.class)))
+          "Runs all safety pre-checks (active deployments, active CI runs, open release requests,"
+              + " live pact/artifact-pin dependents, target name availability) before mutating"
+              + " anything. Optionally purges published artifacts when purge=true, renames any"
+              + " GitHub backup twin to archived_<name>, atomically sets archived=true and renames"
+              + " the repository to archived_<name> in the catalog, opens a wrapper release"
+              + " request on archive/<oldName> when the wrapper still declares the submodule, and"
+              + " publishes RepositoryArchived and RepositoryRenamed. Idempotent (outcome"
+              + " unchanged) when already archived and purge is false. The delivery desk"
+              + " (qits:desk) acts in its own project only.")
+  @RequestBody(
+      required = false,
+      content =
+          @Content(
+              mediaType = MediaType.APPLICATION_JSON,
+              schema = @Schema(implementation = ArchiveRepositoryRequest.class)))
   @APIResponse(
       responseCode = "200",
-      description = "main already says repository.archived: true; nothing was opened",
+      description = "Archived (outcome archived) or already archived (outcome unchanged)",
       content = @Content(schema = @Schema(implementation = RepositoryArchiveDto.class)))
   @APIResponse(
       responseCode = "403",
@@ -652,42 +663,69 @@ public class RepositoryController {
   @APIResponse(
       responseCode = "409",
       description =
-          "The repository has no name, the existing branch conflicts with main, or the branch"
-              + " moved during the write")
+          "One or more blockers prevent archiving (wrapper/agent-config repository, active"
+              + " deployments, active CI runs, open release requests, live dependents, target name"
+              + " taken, or purge requested on an already-archived repository)")
   @APIResponse(
-      responseCode = "422",
-      description = "The file cannot be edited safely; nothing was written")
-  @APIResponse(responseCode = "502", description = "The git host could not be asked")
-  @APIResponse(responseCode = "503", description = "No git host address or credential")
-  public jakarta.ws.rs.core.Response archive(@PathParam("repoId") String repoId) {
-    return archived(repoId, true);
+      responseCode = "502",
+      description = "A peer service, artifact purge, GitHub rename, or git host call failed")
+  @APIResponse(responseCode = "503", description = "A required peer address or credential is unset")
+  public RepositoryArchiveDto archive(@PathParam("repoId") String repoId, String rawBody) {
+    requireDeskProject(repoId);
+    boolean purge = parseArchivePurge(rawBody);
+    return repositoryArchive.archive(repoId, purge);
+  }
+
+  private static boolean parseArchivePurge(String rawBody) {
+    if (rawBody == null || rawBody.isBlank()) {
+      return false;
+    }
+    try {
+      var node = ARCHIVE_BODY_MAPPER.readTree(rawBody);
+      if (node == null || node.isNull()) {
+        return false;
+      }
+      if (!node.isObject()) {
+        throw new BadRequestException("Archive request body must be a JSON object.");
+      }
+      var purgeNode = node.get("purge");
+      if (purgeNode == null || purgeNode.isNull()) {
+        return false;
+      }
+      if (!purgeNode.isBoolean()) {
+        throw new BadRequestException("Field 'purge' must be a boolean.");
+      }
+      return purgeNode.asBoolean();
+    } catch (BadRequestException e) {
+      throw e;
+    } catch (Exception e) {
+      throw new BadRequestException("Invalid JSON body for archive request: " + e.getMessage());
+    }
   }
 
   /**
-   * <b>Unarchive a repository</b> (qits-1784): {@link #archive}'s mirror — removes {@code
-   * repository.archived} on {@code unarchive/<name>}. A file that does not say {@code archived: true}
-   * is already unarchived and answers 200 unchanged.
+   * <b>Unarchive a repository</b> (epic qits-3743): derives the restored name by stripping {@code
+   * archived_}, verifies it is free, renames any GitHub backup twin back, atomically clears {@code
+   * archived}/{@code archivedAt} and restores the name alias, and publishes {@code
+   * RepositoryUnarchived} and {@code RepositoryRenamed}. Does not touch the wrapper.
    */
   @POST
   @Path("/{repoId}/unarchive")
-  // No body: a bodiless POST carries no Content-Type, which the class-level JSON would 415.
   @Consumes(MediaType.WILDCARD)
   @jakarta.annotation.security.RolesAllowed({"qits:admin", "qits:admin-agent", "qits:desk-admin", "qits:desk"})
   @Operation(
       operationId = "unarchiveRepository",
-      summary = "Unarchive a repository through its release request",
+      summary = "Unarchive a repository in the catalog",
       description =
-          "Asks for repository.archived to be removed from the repository's"
-              + " .config/qits/repository.yml, on the branch unarchive/<repository name>; a file"
-              + " that is absent or does not say archived: true is already unarchived."
-              + ARCHIVE_DESCRIPTION)
-  @APIResponse(
-      responseCode = "202",
-      description = "The edit is committed on the branch and the branch is on a release request",
-      content = @Content(schema = @Schema(implementation = RepositoryArchiveDto.class)))
+          "Restores an archived repository by stripping the archived_ prefix, renaming any GitHub"
+              + " backup twin back, atomically clearing archived/archivedAt and restoring the name"
+              + " in the catalog, and publishing RepositoryUnarchived and RepositoryRenamed. Does"
+              + " not modify the project wrapper. Idempotent (outcome unchanged) when the"
+              + " repository is not archived. The delivery desk (qits:desk) acts in its own project"
+              + " only.")
   @APIResponse(
       responseCode = "200",
-      description = "main does not say repository.archived: true; nothing was opened",
+      description = "Unarchived (outcome unarchived) or already active (outcome unchanged)",
       content = @Content(schema = @Schema(implementation = RepositoryArchiveDto.class)))
   @APIResponse(
       responseCode = "403",
@@ -696,26 +734,10 @@ public class RepositoryController {
   @APIResponse(
       responseCode = "409",
       description =
-          "The repository has no name, the existing branch conflicts with main, or the branch"
-              + " moved during the write")
-  @APIResponse(
-      responseCode = "422",
-      description = "The file cannot be edited safely; nothing was written")
-  @APIResponse(responseCode = "502", description = "The git host could not be asked")
-  @APIResponse(responseCode = "503", description = "No git host address or credential")
-  public jakarta.ws.rs.core.Response unarchive(@PathParam("repoId") String repoId) {
-    return archived(repoId, false);
-  }
-
-  private jakarta.ws.rs.core.Response archived(String repoId, boolean archive) {
+          "The restored name is invalid or already taken by another repository in the project")
+  @APIResponse(responseCode = "502", description = "Renaming the GitHub backup twin back failed")
+  public RepositoryArchiveDto unarchive(@PathParam("repoId") String repoId) {
     requireDeskProject(repoId);
-    RepositoryArchiveDto answer =
-        repositoryArchive.apply(
-            repoId, archive, identity.isAnonymous() ? null : identity.getPrincipal().getName());
-    int status = RepositoryArchiveDto.UNCHANGED.equals(answer.outcome()) ? 200 : 202;
-    return jakarta.ws.rs.core.Response.status(status)
-        .entity(answer)
-        .type(MediaType.APPLICATION_JSON)
-        .build();
+    return repositoryArchive.unarchive(repoId);
   }
 }

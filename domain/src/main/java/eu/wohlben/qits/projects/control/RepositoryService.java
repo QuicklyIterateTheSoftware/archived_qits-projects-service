@@ -1251,6 +1251,64 @@ public class RepositoryService {
    * traversal-shaped value ({@code ..}, a slash, a leading dash) must not be registrable as either.
    * A minted UUID matches it, which is what lets one pattern do both jobs.
    */
+  /**
+   * Prefix applied to a repository's addressable name when archived (epic qits-3743). Ordinary
+   * creation and rename reject underscores via {@link #ADOPTABLE_ID}, so only the archive flow can
+   * assign a name starting with this prefix.
+   */
+  public static final String ARCHIVED_PREFIX = "archived_";
+
+  /** Whether {@code name} fits the ordinary addressable name grammar ({@link #ADOPTABLE_ID}). */
+  public static boolean isAdoptableName(String name) {
+    return name != null && ADOPTABLE_ID.matcher(name).matches();
+  }
+
+  /**
+   * Produces and validates the archived name {@code archived_<currentName>} for an active
+   * repository.
+   */
+  public static String archivedNameFor(String currentName) {
+    if (currentName == null || currentName.isBlank()) {
+      throw new DomainException(409, "Repository has no registered name and cannot be archived.");
+    }
+    if (currentName.startsWith(ARCHIVED_PREFIX)) {
+      throw new DomainException(
+          409, "Repository name '" + currentName + "' already starts with '" + ARCHIVED_PREFIX + "'.");
+    }
+    if (!isAdoptableName(currentName)) {
+      throw new DomainException(
+          409, "Repository name '" + currentName + "' is not a valid addressable name to archive.");
+    }
+    return ARCHIVED_PREFIX + currentName;
+  }
+
+  /**
+   * Derives and validates the restored name by stripping {@link #ARCHIVED_PREFIX} from an archived
+   * repository's current name.
+   */
+  public static String restoredNameFrom(String archivedName) {
+    if (archivedName == null || !archivedName.startsWith(ARCHIVED_PREFIX)) {
+      throw new DomainException(
+          409,
+          "Archived repository name '"
+              + archivedName
+              + "' does not start with '"
+              + ARCHIVED_PREFIX
+              + "', so its original name cannot be derived.");
+    }
+    String restored = archivedName.substring(ARCHIVED_PREFIX.length());
+    if (!isAdoptableName(restored) || isReservedName(restored)) {
+      throw new DomainException(
+          409,
+          "Restored repository name '"
+              + restored
+              + "' derived from '"
+              + archivedName
+              + "' is not a valid repository name.");
+    }
+    return restored;
+  }
+
   private static final Pattern ADOPTABLE_ID =
       Pattern.compile("[A-Za-z0-9][A-Za-z0-9-]{0,63}");
 
@@ -2929,15 +2987,32 @@ public class RepositoryService {
    * {@link #deleteInternal} owns the row transaction.
    */
   public void delete(String repoId) {
-    Repository repo = QuarkusTransaction.requiringNew().call(() -> get(repoId));
-    if (repo.archetype == RepositoryArchetype.PROJECT) {
-      throw new BadRequestException(
-          "This is the project's wrapper repository — the project root — and cannot be deleted on"
-              + " its own; delete the project instead.");
-    }
-    removeFromWrapper(repo);
+    DeleteTarget target =
+        QuarkusTransaction.requiringNew()
+            .call(
+                () -> {
+                  Repository repo = get(repoId);
+                  if (repo.archetype == RepositoryArchetype.PROJECT) {
+                    throw new BadRequestException(
+                        "This is the project's wrapper repository — the project root — and cannot"
+                            + " be deleted on its own; delete the project instead.");
+                  }
+                  return new DeleteTarget(
+                      repo,
+                      repo.project == null ? null : repo.project.id,
+                      repositoryNameRepository.nameFor(repo).orElse(null));
+                });
+    removeFromWrapper(target.repo());
     deleteInternal(repoId);
+    if (!repositoryAnnouncer.isUnsatisfied()) {
+      repositoryAnnouncer
+          .get()
+          .onRepositoryDeleted(
+              target.projectId(), repoId, target.name(), java.time.Instant.now());
+    }
   }
+
+  private record DeleteTarget(Repository repo, String projectId, String name) {}
 
   /**
    * Takes {@code repo} out of its project's wrapper, if it is in it. Every name the repository

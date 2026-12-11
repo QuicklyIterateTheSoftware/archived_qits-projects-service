@@ -39,6 +39,7 @@ public class RecordingReleaseGitHost implements ReleaseGitHost {
       String message,
       Map<String, String> files,
       Map<String, String> gitlinks,
+      List<String> deletePaths,
       String sha,
       String parent) {}
 
@@ -629,7 +630,8 @@ public class RecordingReleaseGitHost implements ReleaseGitHost {
       String expectedOld,
       String message,
       Map<String, String> files,
-      Map<String, String> gitlinks) {
+      Map<String, String> gitlinks,
+      List<String> deletePaths) {
     addressed.add(new Addressed("commit", projectId, repoName));
     Answer<String> failure = commitFailure.get();
     if (failure != null) {
@@ -647,6 +649,11 @@ public class RecordingReleaseGitHost implements ReleaseGitHost {
     String parent = explicitParent != null ? explicitParent : newestSha();
     Map<String, String> tree = new LinkedHashMap<>(trees.getOrDefault(parent, Map.of()));
     tree.putAll(files);
+    if (deletePaths != null) {
+      for (String del : deletePaths) {
+        tree.remove(del);
+      }
+    }
     String sha = "bumped-" + commitCounter.incrementAndGet();
     trees.put(sha, tree);
     commits.add(
@@ -655,6 +662,7 @@ public class RecordingReleaseGitHost implements ReleaseGitHost {
             message,
             Map.copyOf(files),
             gitlinks == null ? Map.of() : Map.copyOf(gitlinks),
+            deletePaths == null ? List.of() : List.copyOf(deletePaths),
             sha,
             parent));
     branchAt(repoId, ref, sha);

@@ -1,9 +1,13 @@
 {
   "outcome": "unchanged",
   "archived": true,
+  "previousName": "contract-service",
+  "name": "contract-service",
+  "purged": false,
+  "removedPackages": null,
   "branch": null,
   "commit": null,
   "releaseRequestId": null,
   "qualifiedId": null,
-  "detail": "main already says repository.archived: true; nothing was opened."
+  "detail": "Repository contract-service is already archived; nothing changed."
 }

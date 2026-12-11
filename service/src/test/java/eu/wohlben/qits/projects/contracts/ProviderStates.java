@@ -4835,9 +4835,8 @@ public class ProviderStates {
   }
 
   /**
-   * {@link #aRepositoryExists}'s repository, whose main's {@code .config/qits/repository.yml}
-   * already says {@code archived: true} (the release git host fake, staged for this repository
-   * alone): the archive door answers 200 {@code unchanged} and opens nothing.
+   * {@link #aRepositoryExists}'s repository, already marked archived in the catalog (epic
+   * qits-3743): the archive door answers 200 {@code unchanged} without modifying anything.
    */
   private Setup aRepositoryWhoseMainAlreadySaysItIsArchived() {
     String token = token();
@@ -4847,12 +4846,13 @@ public class ProviderStates {
             .createRepository(project.id, null, "contract-service", RepositoryArchetype.SERVICE)
             .repository()
             .id;
-    releaseGitHost
-        .get()
-        .gatedTreeFor(
-            repoId,
-            "refs/heads/main",
-            Map.of(".config/qits/repository.yml", "repository:\n  archived: true\n"));
+    QuarkusTransaction.requiringNew()
+        .run(
+            () -> {
+              Repository repo = Repository.findById(repoId);
+              repo.archived = true;
+              repo.archivedAt = Instant.parse("2026-01-01T00:00:00Z");
+            });
     return new Setup(
         params("projectId", project.id, "repositoryId", repoId, "repoName", "contract-service"),
         List.of(token));

@@ -25,6 +25,8 @@
     "component": null,
     "projectId": "00000000-0000-4000-8000-000000000001",
     "lastBackup": null,
-    "cloneUrl": "https://githost.example.test/git/contract-00000001/contract-00000001-contract-00000001"
+    "cloneUrl": "https://githost.example.test/git/contract-00000001/contract-00000001-contract-00000001",
+    "archived": false,
+    "archivedAt": null
   }
 }

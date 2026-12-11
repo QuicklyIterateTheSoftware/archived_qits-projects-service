@@ -1853,15 +1853,15 @@ class GoldenMasterRecordingTest {
             ProviderStates.A_REPOSITORY_WHOSE_BACKUP_TWIN_WAS_RESET,
             "listRepositoryBackupResets",
             "/projects/api/repositories/{repositoryId}/backup-resets"));
-    // `qits repositories archive` and `unarchive` (qits-1784), where main already says what is
-    // asked: 200 unchanged, nothing opened. A 202 would open a release request inside the call.
+    // `qits repositories archive` and `unarchive` (qits-3743), where the repository is already in
+    // the requested archived state: 200 unchanged, no side effects.
     all.add(
         write(
             ProviderStates.A_REPOSITORY_WHOSE_MAIN_ALREADY_SAYS_IT_IS_ARCHIVED,
             "archiveRepository",
             "POST",
             "/projects/api/repositories/{repositoryId}/archive",
-            null));
+            "{}"));
     all.add(
         write(
             ProviderStates.A_REPOSITORY_EXISTS,

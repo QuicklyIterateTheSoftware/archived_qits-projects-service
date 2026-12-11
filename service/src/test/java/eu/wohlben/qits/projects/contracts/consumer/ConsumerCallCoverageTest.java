@@ -98,7 +98,17 @@ class ConsumerCallCoverageTest {
               + " (RELEASE_REQUEST, 202), and in that state the onlyIfMissing body answers 409,"
               + " so a row would be invented data (qits-3241). Its row waits on qits-ci recording '"
               + CiContract.MISSING_PUBLISH_RUN
-              + "' and goes in with the golden-masters bump that brings it");
+              + "' and goes in with the golden-masters bump that brings it",
+          "eu.wohlben.qits.projects.wiring.HttpGitHubBackupTwinRenamer#rename",
+          "calls external GitHub REST API (api.github.com), not a qits platform service",
+          "eu.wohlben.qits.projects.deploymenthost.HttpDeploymentActiveCheck#check",
+          "epic qits-3743: awaits qits-deployments-service-rr-323 publishing"
+              + " getRepositoryActiveDeployments in qits-deployments-golden-masters; add its row"
+              + " to DeploymentsContract when qits.deployments-golden-masters.version is bumped",
+          "eu.wohlben.qits.projects.maintenancehost.HttpArchiveBlockers#check",
+          "epic qits-3743: awaits qits-maintenance-service publishing"
+              + " getRepositoryArchiveBlockers in qits-maintenance-golden-masters; add its row"
+              + " to MaintenanceContract when qits.maintenance-golden-masters.version is bumped");
 
   /**
    * Rows whose call stands in for a client the test cannot run itself: row description to the

@@ -34,6 +34,8 @@ public abstract class RepositoryMapper {
       target = "name",
       expression = "java(entity == null ? null : repositoryNames.nameFor(entity).orElse(null))")
   @Mapping(target = "cloneUrl", expression = "java(cloneUrlOf(entity))")
+  @Mapping(target = "archived", source = "archived")
+  @Mapping(target = "archivedAt", source = "archivedAt")
   public abstract RepositoryDto toDto(Repository entity);
 
   /** The public clone URL, from the project's slug and the repository's name. */

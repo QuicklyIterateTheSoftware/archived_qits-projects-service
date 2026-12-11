@@ -40,4 +40,20 @@ public interface RepositoryAnnouncer {
    */
   void onRepositoryRenamed(
       String projectId, String repositoryId, String oldName, String newName, Instant renamedAt);
+
+  /** A repository was archived in the catalog and renamed to {@code archived_<oldName>}. */
+  default void onRepositoryArchived(
+      String projectId, String repositoryId, String oldName, String newName, Instant archivedAt) {}
+
+  /** A repository was unarchived in the catalog and restored from {@code archived_<name>}. */
+  default void onRepositoryUnarchived(
+      String projectId,
+      String repositoryId,
+      String oldName,
+      String newName,
+      Instant unarchivedAt) {}
+
+  /** A repository was deleted from the catalog and the git host (qits-3727). */
+  default void onRepositoryDeleted(
+      String projectId, String repositoryId, String name, Instant deletedAt) {}
 }

@@ -10,7 +10,9 @@
         "component": null,
         "projectId": "00000000-0000-4000-8000-000000000001",
         "lastBackup": null,
-        "cloneUrl": "https://githost.example.test/git/qits-00000001/qits-00000001-qits-00000001"
+        "cloneUrl": "https://githost.example.test/git/qits-00000001/qits-00000001-qits-00000001",
+        "archived": false,
+        "archivedAt": null
       },
       "declared": true
     },
@@ -24,7 +26,9 @@
         "component": "qits-ci",
         "projectId": "00000000-0000-4000-8000-000000000001",
         "lastBackup": null,
-        "cloneUrl": "https://githost.example.test/git/qits-00000001/qits-ci-frontend"
+        "cloneUrl": "https://githost.example.test/git/qits-00000001/qits-ci-frontend",
+        "archived": false,
+        "archivedAt": null
       },
       "declared": true
     },
@@ -38,7 +42,9 @@
         "component": "qits-ci",
         "projectId": "00000000-0000-4000-8000-000000000001",
         "lastBackup": null,
-        "cloneUrl": "https://githost.example.test/git/qits-00000001/qits-ci-service"
+        "cloneUrl": "https://githost.example.test/git/qits-00000001/qits-ci-service",
+        "archived": false,
+        "archivedAt": null
       },
       "declared": true
     }

@@ -1,6 +1,7 @@
 package eu.wohlben.qits.projects.dto;
 
 import eu.wohlben.qits.projects.entity.RepositoryArchetype;
+import java.time.Instant;
 
 /**
  * A repository as clients see it.
@@ -24,6 +25,8 @@ import eu.wohlben.qits.projects.entity.RepositoryArchetype;
  * @param cloneUrl the public clone URL, {@code <git host>/git/<project slug>/<name>} (see {@link
  *     eu.wohlben.qits.projects.control.PublicCloneUrls}); null when the install has no public
  *     origin or the repository no name
+ * @param archived whether this repository is archived in the catalog (epic qits-3743)
+ * @param archivedAt when this repository was archived, or null while not archived
  */
 public record RepositoryDto(
     String id,
@@ -34,4 +37,6 @@ public record RepositoryDto(
     String component,
     String projectId,
     LastBackupDto lastBackup,
-    String cloneUrl) {}
+    String cloneUrl,
+    boolean archived,
+    Instant archivedAt) {}

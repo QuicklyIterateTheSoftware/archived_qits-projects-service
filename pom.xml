@@ -263,6 +263,11 @@
              targethost/HttpSystemLeases calls (contracts/consumer/SystemContract), recorded for the
              DESK tenant. The same rule: a qits-maintenance bump moves it. -->
         <qits.system-golden-masters.version>2026.1210.232024</qits.system-golden-masters.version>
+        <!-- qits-release's and qits-artifacts' golden masters (epic qits-3743): repository archive
+             checks open release requests, opens wrapper removal release requests, and optionally
+             purges published artifacts. Moved by qits-maintenance like every other pin. -->
+        <qits.release-golden-masters.version>2026.1211.110632</qits.release-golden-masters.version>
+        <qits.artifacts-goservice-golden-masters.version>2026.1211.110532</qits.artifacts-goservice-golden-masters.version>
         <!-- pact-jvm's JUnit 5 provider, the estate's first pact provider dependency. The SAME
              pact-jvm version the consumers write their pacts with (qits-workspaces: 4.6.21), so the
              model that reads a pact is the one that wrote it. Plain pact-jvm with an HttpTestTarget
@@ -625,6 +630,18 @@
                 <groupId>${project.groupId}</groupId>
                 <artifactId>qits-system-golden-masters</artifactId>
                 <version>${qits.system-golden-masters.version}</version>
+            </dependency>
+            <dependency>
+                <!-- Test scope at every declaration site: recordings a test reads, never code. -->
+                <groupId>${project.groupId}</groupId>
+                <artifactId>qits-release-golden-masters</artifactId>
+                <version>${qits.release-golden-masters.version}</version>
+            </dependency>
+            <dependency>
+                <!-- Test scope at every declaration site: recordings a test reads, never code. -->
+                <groupId>${project.groupId}</groupId>
+                <artifactId>qits-artifacts-goservice-golden-masters</artifactId>
+                <version>${qits.artifacts-goservice-golden-masters.version}</version>
             </dependency>
             <!-- The reactor's own modules, so children depend on them version-less. -->
             <dependency>

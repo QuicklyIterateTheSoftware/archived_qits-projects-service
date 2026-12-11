@@ -202,5 +202,24 @@ final class CiContract {
                               .orElseThrow()
                           >= 1),
               "GET /ci/api/runs/active answering 200 with runs[] holding {repositoryId} at"
-                  + " {commitSha}"));
+                  + " {commitSha}"),
+          row(
+              "listActiveRuns",
+              "a commit with a run in flight",
+              "GET",
+              "/ci/api/runs/active",
+              Map.of(),
+              null,
+              List.of("$.runs[*].id", "$.runs[*].repoId", "$.runs[*].repoName", "$.runs[*].status"),
+              200,
+              Trigger.operation("archiveRepository"),
+              (base, p) -> {
+                var result =
+                    ci(new HttpActiveBuilds(RowClients.clients()), base)
+                        .activeRunsFor(p.get("repositoryId"), null);
+                assertTrue(result.ok(), result.failure());
+                assertFalse(result.runs().isEmpty());
+              },
+              "GET /ci/api/runs/active answering 200 with runs[] holding id, repoId, repoName"
+                  + " and status"));
 }

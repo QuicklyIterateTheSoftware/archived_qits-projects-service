@@ -325,13 +325,17 @@ public class HttpReleaseGitHost implements ReleaseGitHost {
       String expectedOld,
       String message,
       Map<String, String> files,
-      Map<String, String> gitlinks) {
+      Map<String, String> gitlinks,
+      List<String> deletePaths) {
     Map<String, Object> body = new LinkedHashMap<>();
     body.put("ref", ref);
     body.put("message", message);
     body.put("files", files);
     if (gitlinks != null && !gitlinks.isEmpty()) {
       body.put("gitlinks", gitlinks);
+    }
+    if (deletePaths != null && !deletePaths.isEmpty()) {
+      body.put("deletePaths", deletePaths);
     }
     body.put("author", AUTHOR);
     putNames(body, projectId, repoName);

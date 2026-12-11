@@ -146,6 +146,9 @@ import io.quarkus.runtime.annotations.RegisterForReflection;
 @RegisterForReflection(
     targets = {
       RepositoryRenamed.class,
+      RepositoryArchived.class,
+      RepositoryUnarchived.class,
+      RepositoryDeleted.class,
       ReleaseRequestChanged.class,
       ReleaseRequestStateChanged.class,
       BranchDeliveryChanged.class,

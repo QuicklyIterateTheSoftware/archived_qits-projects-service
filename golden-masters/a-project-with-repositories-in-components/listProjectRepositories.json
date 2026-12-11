@@ -14,7 +14,9 @@
           "at": "2026-01-01T00:00:00Z",
           "detail": null
         },
-        "cloneUrl": "https://githost.example.test/git/contract-00000001/billing-daemon"
+        "cloneUrl": "https://githost.example.test/git/contract-00000001/billing-daemon",
+        "archived": false,
+        "archivedAt": null
       },
       "declared": true
     },
@@ -28,7 +30,9 @@
         "component": "billing",
         "projectId": "00000000-0000-4000-8000-000000000001",
         "lastBackup": null,
-        "cloneUrl": "https://githost.example.test/git/contract-00000001/billing-javalib"
+        "cloneUrl": "https://githost.example.test/git/contract-00000001/billing-javalib",
+        "archived": false,
+        "archivedAt": null
       },
       "declared": true
     },
@@ -42,7 +46,9 @@
         "component": null,
         "projectId": "00000000-0000-4000-8000-000000000001",
         "lastBackup": null,
-        "cloneUrl": "https://githost.example.test/git/contract-00000001/contract-00000001-contract-00000001"
+        "cloneUrl": "https://githost.example.test/git/contract-00000001/contract-00000001-contract-00000001",
+        "archived": false,
+        "archivedAt": null
       },
       "declared": true
     },
@@ -60,7 +66,9 @@
           "at": "2026-01-01T00:00:00Z",
           "detail": "the forge refused the push"
         },
-        "cloneUrl": "https://githost.example.test/git/contract-00000001/contract-frontend"
+        "cloneUrl": "https://githost.example.test/git/contract-00000001/contract-frontend",
+        "archived": false,
+        "archivedAt": null
       },
       "declared": true
     },
@@ -78,7 +86,9 @@
           "at": "2026-01-01T00:00:00Z",
           "detail": null
         },
-        "cloneUrl": "https://githost.example.test/git/contract-00000001/contract-service"
+        "cloneUrl": "https://githost.example.test/git/contract-00000001/contract-service",
+        "archived": false,
+        "archivedAt": null
       },
       "declared": true
     }

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.wohlben.qits.http.QitsHttpClients;
 import eu.wohlben.qits.projects.control.ActiveBuilds;
+import eu.wohlben.qits.projects.control.ActiveCiRunsCheck;
 import io.quarkus.arc.DefaultBean;
 import jakarta.enterprise.context.ApplicationScoped;
 import java.net.URI;
@@ -11,33 +12,20 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 /**
- * The {@link ActiveBuilds} port over qits-ci's active-runs listing — a hand-rolled {@code
- * java.net.http} client like every outbound client in this module, because the seam is one GET.
- *
- * <p>{@code qits.projects.release-requests.ci-url} is <b>unset shipped</b>: a deployment names its
- * tier's qits-ci ({@code http://dev-qits-ci:8080}), and unset answers {@code Optional.empty()} with
- * {@link #configured} false — nothing will ever answer, so the gate lets a vouch through. Every
- * failure of a configured probe answers {@code Optional.empty()} with {@link #configured} true: an
- * unreachable service, a non-200, an unreadable body — and the gate HOLDS on that. <b>An empty
- * answer is never derived from a failure</b>, the same rule the candidate listing and the backup
- * reconcile state — reading "we could not ask" as "no runs" would wave a release past builds that
- * are still running, which is the exact defect this whole feature exists to close (and which the
- * gate itself did until qits-760: qits-ci's own restart was read as "nothing in flight").
- *
- * <p>The credential is the {@code qits} named client's machine bearer ({@link IdpCiBearer}) and
- * nothing else. While the client is off (the shipped default, and any no-idp topology) the probe
- * sends nothing, logs {@link IdpCiBearer#MISSING} and answers empty with {@link #configured} true —
- * so the gate holds — rather than falling back to a forwarded {@code X-Qits-*} pair (owner ruling
- * 2026-10-18, epic qits-543).
+ * The {@link ActiveBuilds} and {@link ActiveCiRunsCheck} ports over qits-ci's active-runs listing —
+ * a hand-rolled {@code java.net.http} client like every outbound client in this module, because the
+ * seam is one GET ({@code GET /ci/api/runs/active}).
  */
 @ApplicationScoped
 @DefaultBean
-public class HttpActiveBuilds implements ActiveBuilds {
+public class HttpActiveBuilds implements ActiveBuilds, ActiveCiRunsCheck {
 
   private static final Logger LOG = Logger.getLogger(HttpActiveBuilds.class);
 
@@ -71,6 +59,54 @@ public class HttpActiveBuilds implements ActiveBuilds {
     if (!configured()) {
       return Optional.empty();
     }
+    FetchResult fetched = fetchActiveRuns();
+    if (fetched.runs() == null) {
+      return Optional.empty();
+    }
+    int active = 0;
+    for (JsonNode run : fetched.runs()) {
+      if (repoId.equals(run.path("repoId").asText(null))
+          && commitSha.equals(run.path("commitSha").asText(null))) {
+        active++;
+      }
+    }
+    return Optional.of(active);
+  }
+
+  @Override
+  public ActiveCiRunsCheck.Result activeRunsFor(String repoId, String repoName) {
+    if (!configured()) {
+      return ActiveCiRunsCheck.Result.of(List.of());
+    }
+    FetchResult fetched = fetchActiveRuns();
+    if (fetched.runs() == null) {
+      return ActiveCiRunsCheck.Result.failed(fetched.failure());
+    }
+    List<ActiveCiRunsCheck.ActiveRun> matching = new ArrayList<>();
+    for (JsonNode run : fetched.runs()) {
+      String runRepoId = run.path("repoId").asText(null);
+      String runRepoName = run.path("repoName").asText(null);
+      boolean repoMatches =
+          (repoId != null && repoId.equals(runRepoId))
+              || (repoName != null && repoName.equals(runRepoName));
+      if (!repoMatches) {
+        continue;
+      }
+      String status = run.path("status").asText(null);
+      if (status != null && !"QUEUED".equals(status) && !"RUNNING".equals(status)) {
+        continue;
+      }
+      String id = run.path("id").asText(null);
+      if (id != null && !id.isBlank()) {
+        matching.add(new ActiveCiRunsCheck.ActiveRun(id, status));
+      }
+    }
+    return ActiveCiRunsCheck.Result.of(matching);
+  }
+
+  private record FetchResult(JsonNode runs, String failure) {}
+
+  private FetchResult fetchActiveRuns() {
     try {
       HttpRequest.Builder builder =
           HttpRequest.newBuilder(URI.create(ciUrl.get() + "/ci/api/runs/active"))
@@ -79,31 +115,26 @@ public class HttpActiveBuilds implements ActiveBuilds {
       Optional<String> authorization = bearer.authorization();
       if (authorization.isEmpty()) {
         LOG.warnf("Not reading qits-ci's active listing: %s", IdpCiBearer.MISSING);
-        return Optional.empty();
+        return new FetchResult(null, "No machine bearer is available for qits-ci");
       }
       builder.header("Authorization", authorization.get());
-      HttpRequest request = builder.build();
       HttpResponse<String> response =
-          client.send(request, HttpResponse.BodyHandlers.ofString());
+          client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
       if (response.statusCode() != 200) {
         LOG.debugf("qits-ci answered %d for the active listing", response.statusCode());
-        return Optional.empty();
+        return new FetchResult(null, "qits-ci answered " + response.statusCode());
       }
       JsonNode runs = MAPPER.readTree(response.body()).path("runs");
       if (!runs.isArray()) {
-        return Optional.empty();
+        return new FetchResult(null, "qits-ci active listing answered without a runs array");
       }
-      int active = 0;
-      for (JsonNode run : runs) {
-        if (repoId.equals(run.path("repoId").asText(null))
-            && commitSha.equals(run.path("commitSha").asText(null))) {
-          active++;
-        }
-      }
-      return Optional.of(active);
+      return new FetchResult(runs, null);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      return new FetchResult(null, "interrupted while asking qits-ci");
     } catch (Exception e) {
       LOG.debugf("Could not read qits-ci's active listing: %s", e.toString());
-      return Optional.empty();
+      return new FetchResult(null, "Could not reach qits-ci: " + e);
     }
   }
 }

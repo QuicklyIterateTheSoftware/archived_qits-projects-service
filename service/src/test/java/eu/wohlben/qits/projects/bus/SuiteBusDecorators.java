@@ -287,10 +287,39 @@ final class SuiteBusDecorators {
     public void onRepositoryRenamed(
         String projectId, String repositoryId, String oldName, String newName, Instant renamedAt) {
       delegate.onRepositoryRenamed(projectId, repositoryId, oldName, newName, renamedAt);
+      adapter().onRepositoryRenamed(projectId, repositoryId, oldName, newName, renamedAt);
+    }
+
+    @Override
+    public void onRepositoryArchived(
+        String projectId, String repositoryId, String oldName, String newName, Instant archivedAt) {
+      delegate.onRepositoryArchived(projectId, repositoryId, oldName, newName, archivedAt);
+      adapter().onRepositoryArchived(projectId, repositoryId, oldName, newName, archivedAt);
+    }
+
+    @Override
+    public void onRepositoryUnarchived(
+        String projectId,
+        String repositoryId,
+        String oldName,
+        String newName,
+        Instant unarchivedAt) {
+      delegate.onRepositoryUnarchived(projectId, repositoryId, oldName, newName, unarchivedAt);
+      adapter().onRepositoryUnarchived(projectId, repositoryId, oldName, newName, unarchivedAt);
+    }
+
+    @Override
+    public void onRepositoryDeleted(
+        String projectId, String repositoryId, String name, Instant deletedAt) {
+      delegate.onRepositoryDeleted(projectId, repositoryId, name, deletedAt);
+      adapter().onRepositoryDeleted(projectId, repositoryId, name, deletedAt);
+    }
+
+    private RepositoryRenamedAnnouncer adapter() {
       RepositoryRenamedAnnouncer adapter = new RepositoryRenamedAnnouncer();
       adapter.bus = bus;
       adapter.slugs = ProjectSlugs.NONE;
-      adapter.onRepositoryRenamed(projectId, repositoryId, oldName, newName, renamedAt);
+      return adapter;
     }
   }
 }

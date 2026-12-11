@@ -477,6 +477,18 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <!-- qits-release's recorded answers (epic qits-3743). -->
+            <groupId>eu.wohlben.qits</groupId>
+            <artifactId>qits-release-golden-masters</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <!-- qits-artifacts' recorded answers (epic qits-3743). -->
+            <groupId>eu.wohlben.qits</groupId>
+            <artifactId>qits-artifacts-goservice-golden-masters</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <!-- The user-story framework: TokenValidationBootstrapIT is written as a @UserStory,
                  so the packaged-boot proof doubles as documentation — steps, interactions and a
                  sequence diagram emitted under target/userstories/. The story is browserless

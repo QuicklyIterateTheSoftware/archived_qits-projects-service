@@ -118,6 +118,9 @@ public class EventWireReflectionTest {
     assertEquals(
         Set.of(
             RepositoryRenamed.class,
+            RepositoryArchived.class,
+            RepositoryUnarchived.class,
+            RepositoryDeleted.class,
             ReleaseRequestChanged.class,
             ReleaseRequestStateChanged.class,
             BranchDeliveryChanged.class,
@@ -177,6 +180,15 @@ public class EventWireReflectionTest {
     assertTrue(
         targets.contains(RepositoryRenamed.class),
         "RepositoryRenamedAnnouncer publishes this; an unregistered payload is a lost announcement");
+    assertTrue(
+        targets.contains(RepositoryArchived.class),
+        "RepositoryRenamedAnnouncer publishes RepositoryArchived (epic qits-3743)");
+    assertTrue(
+        targets.contains(RepositoryUnarchived.class),
+        "RepositoryRenamedAnnouncer publishes RepositoryUnarchived (epic qits-3743)");
+    assertTrue(
+        targets.contains(RepositoryDeleted.class),
+        "RepositoryRenamedAnnouncer publishes RepositoryDeleted (qits-3727)");
     assertTrue(
         targets.contains(ReleaseRequestChanged.class),
         "ReleaseRequestChangedAnnouncer publishes this, and it is the only thing that tells qits-ci"
@@ -778,6 +790,42 @@ public class EventWireReflectionTest {
   @Test
   public void theRenameAnnouncerShipsAsABean() {
     assertTrue(!shippedAnnouncer.isUnsatisfied(), "an unsatisfied port is a silent one");
+  }
+
+  /**
+   * Verifies {@link RepositoryArchived}, {@link RepositoryUnarchived} and {@link RepositoryDeleted}
+   * serialize their wire fields through {@code CanonicalJson} and preserve their envelope event
+   * signatures — in particular that {@code RepositoryDeleted.name()} stays {@code
+   * "RepositoryDeleted"} while the JSON payload still carries {@code "name"}.
+   */
+  @Test
+  public void repositoryLifecycleEventsSerializeCleanly() throws Exception {
+    var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+    var at = java.time.Instant.parse("2026-12-11T12:00:00Z");
+
+    var archived = new RepositoryArchived("qits", "repo-1", "my-svc", "archived_my-svc", at);
+    assertEquals("RepositoryArchived", archived.name());
+    var archivedJson =
+        mapper.readTree(eu.wohlben.qits.eventstream.control.CanonicalJson.payload(archived));
+    assertEquals("qits", archivedJson.get("projectId").asText());
+    assertEquals("repo-1", archivedJson.get("repositoryId").asText());
+    assertEquals("my-svc", archivedJson.get("oldName").asText());
+    assertEquals("archived_my-svc", archivedJson.get("newName").asText());
+
+    var unarchived = new RepositoryUnarchived("qits", "repo-1", "archived_my-svc", "my-svc", at);
+    assertEquals("RepositoryUnarchived", unarchived.name());
+    var unarchivedJson =
+        mapper.readTree(eu.wohlben.qits.eventstream.control.CanonicalJson.payload(unarchived));
+    assertEquals("archived_my-svc", unarchivedJson.get("oldName").asText());
+    assertEquals("my-svc", unarchivedJson.get("newName").asText());
+
+    var deleted = new RepositoryDeleted("qits", "repo-1", "my-svc", at);
+    assertEquals("RepositoryDeleted", deleted.name());
+    var deletedJson =
+        mapper.readTree(eu.wohlben.qits.eventstream.control.CanonicalJson.payload(deleted));
+    assertEquals("qits", deletedJson.get("projectId").asText());
+    assertEquals("repo-1", deletedJson.get("repositoryId").asText());
+    assertEquals("my-svc", deletedJson.get("name").asText());
   }
 
   /**
