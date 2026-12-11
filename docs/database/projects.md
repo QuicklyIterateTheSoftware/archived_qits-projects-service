@@ -28,6 +28,8 @@ erDiagram
   Repository {
     string id PK "not null"
     enum archetype
+    boolean archived "not null"
+    instant archived_at
     uuid causation_id
     string component
     string config_warning "length 4000"
