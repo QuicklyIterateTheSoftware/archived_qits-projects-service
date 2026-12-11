@@ -101,10 +101,6 @@ class ConsumerCallCoverageTest {
               + "' and goes in with the golden-masters bump that brings it",
           "eu.wohlben.qits.projects.wiring.HttpGitHubBackupTwinRenamer#rename",
           "calls external GitHub REST API (api.github.com), not a qits platform service",
-          "eu.wohlben.qits.projects.deploymenthost.HttpDeploymentActiveCheck#check",
-          "epic qits-3743: awaits qits-deployments-service-rr-323 publishing"
-              + " getRepositoryActiveDeployments in qits-deployments-golden-masters; add its row"
-              + " to DeploymentsContract when qits.deployments-golden-masters.version is bumped",
           "eu.wohlben.qits.projects.maintenancehost.HttpArchiveBlockers#check",
           "epic qits-3743: awaits qits-maintenance-service publishing"
               + " getRepositoryArchiveBlockers in qits-maintenance-golden-masters; add its row"

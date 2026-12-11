@@ -1,8 +1,10 @@
 package eu.wohlben.qits.projects.contracts.consumer;
 
 import eu.wohlben.qits.projects.contracts.consumer.ConsumerRow.Trigger;
+import eu.wohlben.qits.projects.control.DeploymentActiveCheck;
 import eu.wohlben.qits.projects.control.DeploymentRedeploys;
 import eu.wohlben.qits.projects.control.DeploymentRequests;
+import eu.wohlben.qits.projects.deploymenthost.HttpDeploymentActiveCheck;
 import eu.wohlben.qits.projects.deploymenthost.HttpDeploymentRedeploys;
 import eu.wohlben.qits.projects.deploymenthost.HttpDeploymentRequests;
 import eu.wohlben.qits.projects.deploymenthost.TestDeploymentsBearers;
@@ -127,5 +129,34 @@ final class DeploymentsContract {
                               p.get("version"),
                               HELD_REQUEST,
                               Boolean.TRUE)),
-              "POST /deployments/api/events/software-released answering 202"));
+              "POST /deployments/api/events/software-released answering 202"),
+          new ConsumerRow(
+              PROVIDER,
+              APP,
+              "getRepositoryActiveDeployments",
+              "an application deployed in an environment",
+              "GET",
+              "/deployments/api/repositories/{repoId}/active",
+              Map.of(),
+              null,
+              List.of(
+                  "$.active",
+                  "$.applications[*].applicationName",
+                  "$.applications[*].environmentName",
+                  "$.applications[*].status"),
+              200,
+              Trigger.operation("archiveRepository"),
+              (base, p) -> {
+                DeploymentActiveCheck.Result result =
+                    Fields.with(
+                            new HttpDeploymentActiveCheck(RowClients.clients()),
+                            "deploymentsUrl", Optional.of(base),
+                            "bearer", TestDeploymentsBearers.machine())
+                        .check(p.get("repoId"));
+                assertTrue(result.ok());
+                assertTrue(result.active());
+                assertFalse(result.applications().isEmpty());
+              },
+              "GET /deployments/api/repositories/{repoId}/active answering 200 with active=true"
+                  + " and applications[] holding applicationName, environmentName and status"));
 }
