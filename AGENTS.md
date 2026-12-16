@@ -181,12 +181,14 @@ no split package, plus `eu.wohlben.qits.entities.*` in `entities/`:
 - `service/…/maintenancehost/` — qits-maintenance, the same `@DefaultBean` HTTP-client shape once
   more. `control/DownstreamComponents` is one GET,
   `/maintenance/api/repositories/{repoId}/downstream`, asked at fold time so
-  `ReleaseRequestChanged` can carry what is built on top of the repository. (The automations and
-  `control/DownstreamPins`, the contract-change approval source's two reads, and
-  `control/AutomationKinds`, the automation-content source's kinds catalogue, and
-  `control/DependencyChanges`, what a release request's bump commits moved (qits-2995, read by
+  `ReleaseRequestChanged` can carry what is built on top of the repository. (`control/DownstreamPins`,
+  the contract-change approval source's two reads, and `control/DependencyChanges`, what a release request's bump commits moved (qits-2995, read by
   `control/ReleaseDependencyChanges` for `GET …/release-requests/{id}/dependency-changes`; a failure
-  there is that read's `detail`, never a 5xx), live here too.) It is addressed by this
+  there is that read's `detail`, never a 5xx), live here too. The release-request automation
+  clients — `HttpReleaseRequestAutomations` (trigger, status, re-run) and `HttpAutomationKinds` (the
+  kinds catalogue) — are gone (qits-3989): qits-3382 removed those doors from qits-maintenance and
+  release automations live in qits-release, so `control/ReleaseRequestAutomations` has no production
+  implementation and the automations gate runs in its unconfigured posture.) It is addressed by this
   service's own repository row id, which is qits-maintenance's `catalogId`. Everything about it is
   advisory: unset, unreachable, refused and 404 are one behaviour — a WARN and `Optional.empty()`,
   which becomes an absent event key a consumer reads as "unknown". A 200 with an empty array is a
@@ -1786,7 +1788,7 @@ approval's roles. The display path stores the content requirements as JSON objec
   naming the first repository and step that holds it back; for a desk-admitted `no-changes` (qits-1568) at least one such branch names a work item
   too — a main-only or maintenance/*-only request that adds nothing has no work to resolve and stays
   the owner's (qits-maintenance's `BumpDispatcher.openMainOnly` holds `no-changes` transiently until
-  its pre-run commits the branch); and for an admitted `automation:*`/`contract:*`
+  its pre-run commits the branch); and for an admitted `contract:*`
   (`member-ci-green`, qits-1517) or
   `config-directory` (qits-1560; on the wrapper `manual-review` is always present and wins) the
   repository is not the wrapper (`PROJECT` archetype) and every such branch's item is IMPLEMENTING,
@@ -1819,29 +1821,10 @@ approval's roles. The display path stores the content requirements as JSON objec
   repositories, the detail up to 20 paths. Same-project consumers add nothing. Every failure to
   tell (no address, unreachable, a consumer's pins unread, no project) is a WARN and no
   requirement, never fail-closed.
-- **Automation content** (`AutomationContentSource`, qits-1046): qits-maintenance's kinds catalogue
-  (`control/AutomationKinds` → `maintenancehost/HttpAutomationKinds`, `GET
-  /maintenance/api/automations/kinds` → `{kinds: [{kind, label, committablePaths, approvalRoles}]}`,
-  same address and credential as `HttpDownstreamPins`) says which paths each release-request
-  automation commits and which roles a fold it wrote into needs; this service keeps no kind table.
-  For each kind with roles, a changed path of the fold (gitlinks skipped, a rename by either path,
-  the same base as every content source) matching one of its `committablePaths` opens
-  `automation:<kind>`, reason `<label> changed`, admitting the kind's roles as `ApprovalRole` parses
-  them (`screenshot-baselines` and `entity-diagram`: `agent`, `person`), not excluding authors, the
-  detail up to 20 matching paths. A kind with no roles (`dependency-bump`, `estate-pins`) adds
-  nothing. `approval/GitPathspec` matches the kinds' pathspecs: `:(glob)` with `**`, `*`, `?` (`*`
-  and `?` never cross `/`, `**/` is zero or more directories, a trailing `/**` everything inside),
-  and plain pathspecs as whole-segment prefixes; every other magic (`:(icase)`, `:(exclude)`, `:!`,
-  `:/`, `:(attr…)`, unknown), a bracket expression and a wildcard without `:(glob)` are
-  `Unsupported`. **It fails closed, unlike the contract source**: a kind whose pathspec or role word
-  cannot be read opens `automation:<kind>` admitting `person` (where the fold changed anything), and
-  a catalogue that is configured but cannot be read with nothing ever cached is one
-  `automation:catalogue` admitting `person`, thrown as `FoldUnreadable` so the reading is incomplete
-  and never stored. **The cache** is the source's: the last good answer is served unasked for 5
-  minutes, then asked again, and served (WARN) for as long as qits-maintenance cannot answer.
-  A blank `qits.projects.release-requests.maintenance-url` — which also turns the automations gate
-  off, so no automation ran — adds nothing; the suite's `FakeAutomationKinds` answers "not
-  configured" until a test scripts it.
+- **Automation content** (`AutomationContentSource`, qits-1046) is retired (qits-3989): it read
+  qits-maintenance's kinds catalogue (`GET /maintenance/api/automations/kinds`), which qits-3382
+  removed. No source raises `automation:<kind>` any more, and `front_desk.delivery.approves:
+  automation` is still parsed but admits the desk to nothing.
 
 ### One class per gate (2026-10-09)
 
@@ -1931,13 +1914,13 @@ started four release builds for one change. Now:
   PENDING, its note FRESH at `mergedSha`, no waiver of that fold exists and `qa_announced_sha` is
   behind it, and merges it into the note (a kind the read omits keeps its entry: fresh by plan has no
   row there). Not FRESH any more → recorded, and the request holds or rejects. An unreadable read,
-  or one about another fold, leaves it FRESH. The re-run door confirms the same way.
+  or one about another fold, leaves it FRESH.
 - **A failed automation REJECTS** (qits-1199) — no DONE, `rejecting_gate = automations` (V43),
   the ledger note kept so the gate and `automations[]` still show the failure, and an unattended
   request gets its MAINTENANCE gate ticket as a red build does (qits-1561) — once no kind at the fold is still REQUESTED, RUNNING or COMMITTED (a failure beside one
   still moving holds PENDING, as UNKNOWN and no note do). A push re-arms it; a re-run that comes back
-  fresh or is running again reopens it at the same fold (the sweep's REJECTED arm re-reads, and so
-  does the re-run door at once); a person's waiver of the fold reopens it. None of the three reopens
+  fresh or is running again reopens it at the same fold (the sweep's REJECTED arm re-reads; the
+  re-run door that did so at once is gone with qits-maintenance's, qits-3989); a person's waiver of the fold reopens it. None of the three reopens
   a red build or a decline. A CI verdict at a sha whose pre-run is not done answers no QA this
   request asked for and is not read; the qits-760 "red beside failed automations rejects" arm is
   gone with that.

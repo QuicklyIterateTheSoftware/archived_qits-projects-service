@@ -5,7 +5,6 @@ import eu.wohlben.qits.projects.control.approval.ApprovalRole;
 import eu.wohlben.qits.projects.control.approval.ApprovalRequirementSource;
 import eu.wohlben.qits.projects.control.approval.ApprovalRoles;
 import eu.wohlben.qits.projects.control.approval.ApprovalSubject;
-import eu.wohlben.qits.projects.control.approval.AutomationContentSource;
 import eu.wohlben.qits.projects.control.approval.ConfigDirectorySource;
 import eu.wohlben.qits.projects.control.approval.ContractChangeSource;
 import eu.wohlben.qits.projects.control.approval.FoldUnreadable;
@@ -40,9 +39,7 @@ import org.jboss.logging.Logger;
  * main}, a person), {@link ConfigDirectorySource} (the fold changes {@value #CONFIG_DIRECTORY}, a
  * person), {@code ArtifactDeclarationSource} (the fold only declares what a release publishes in
  * {@code release.yml}, a person or the request's own agent), {@link NoChangesSource} (the fold adds
- * nothing to {@code main}, qits-760, a person), {@code AutomationContentSource} (the fold changes
- * what a release-request automation commits and the kind declares roles, qits-1046) and {@code
- * ContractChangeSource} (the fold changes
+ * nothing to {@code main}, qits-760, a person) and {@code ContractChangeSource} (the fold changes
  * golden masters another project consumes, a person or that project's agent, qits-1291). <b>A new kind of requirement is one more bean</b>:
  * this class, the gate, the doors, the DTO and the event read whatever the list holds.
  *
@@ -83,9 +80,9 @@ import org.jboss.logging.Logger;
  * ConfigDirectorySource#REASON} — the fold changes {@value #CONFIG_DIRECTORY} — and never to the
  * fail-closed readings that reuse the id (an unreadable fold, {@link FoldUnreadable}; a fold not
  * read yet, {@code ApprovalContentRecorder.notYetRead()}), which stay a person's; {@code
- * automation} (qits-1517) to every {@code automation:<kind>} requirement that admits more than a
- * person (a fail-closed reading — {@code automation:catalogue}, an unreadable kind — admits a person
- * alone and stays a person's); {@code contract} (qits-1517) to every {@code contract:<slug>}
+ * automation} admits nothing any more — the source that raised {@code automation:<kind>}
+ * requirements read qits-maintenance's kinds catalogue, which is gone (qits-3989); {@code contract}
+ * (qits-1517) to every {@code contract:<slug>}
  * requirement whose consumer project is the request's own. {@code recorded} never admits the
  * desk, whatever a row holds. Admitting is not approving: what the desk may then
  * approve, and when, is the approve door's {@code DeskApprovalPolicy}.
@@ -303,9 +300,6 @@ public class ApprovalPolicy {
    *       is reused for the fail-closed readings ({@link FoldUnreadable}'s "could not be read"
    *       sentences, {@code ApprovalContentRecorder.NOT_YET_READ}), and "could not look" stays a
    *       person's;
-   *   <li>{@code automation} (qits-1517): an {@code automation:<kind>} requirement admitting more
-   *       than a person — the source's fail-closed readings ({@code automation:catalogue}, a kind
-   *       whose pathspec or role word cannot be read) admit a person alone and stay a person's;
    *   <li>{@code contract} (qits-1517): a {@code contract:<slug>} requirement admitting the agent of
    *       the request's own project, i.e. one whose consumer project is the request's own.
    * </ul>
@@ -324,11 +318,6 @@ public class ApprovalPolicy {
     if (id.equals(ConfigDirectorySource.ID)) {
       return approves.contains(ProjectConfig.DeliverySettings.CONFIG_DIRECTORY)
           && ConfigDirectorySource.REASON.equals(requirement.reason());
-    }
-    if (id.startsWith(AutomationContentSource.ID_PREFIX)) {
-      return approves.contains(ProjectConfig.DeliverySettings.AUTOMATION)
-          && !id.equals(AutomationContentSource.CATALOGUE_ID)
-          && requirement.admits().stream().anyMatch(role -> role.kind() != ApprovalRole.Kind.PERSON);
     }
     if (id.startsWith(ContractChangeSource.ID_PREFIX)) {
       return approves.contains(ProjectConfig.DeliverySettings.CONTRACT)

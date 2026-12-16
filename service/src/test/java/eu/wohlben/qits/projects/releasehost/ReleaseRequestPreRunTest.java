@@ -658,39 +658,6 @@ public class ReleaseRequestPreRunTest {
     assertEquals(reads, automations.readsOf(id), "no confirming read of a waived fold");
   }
 
-  /**
-   * The re-run door on a fold whose note is FRESH and whose QA is not announced yet: the refresh
-   * leaves a FRESH note alone, so the door confirms it — the ledger says the re-run is running at
-   * once, and the sweep holds QA for it.
-   */
-  @Test
-  public void aReRunOnAnUnannouncedFreshFoldHoldsItWhileItRuns() {
-    automations.answer(repoName, SCREENSHOTS, "RUNNING");
-    String id = create("work");
-    String merged = mergedShaOf(id);
-    automations.answer(repoName, SCREENSHOTS, "FRESH");
-    releaseRequests.sweep(); // the note turns FRESH, QA not announced yet
-    assertTrue(ledger.fresh(id, merged));
-
-    automations.answer(repoName, SCREENSHOTS, "RUNNING"); // the re-run the door is about to start
-    int asked = automations.askedAbout(id).size();
-    given()
-        .contentType(ContentType.JSON)
-        .body("{}")
-        .post(base() + "/" + id + "/automations/" + SCREENSHOTS + "/runs")
-        .then()
-        .statusCode(202);
-
-    assertEquals(
-        AutomationLedger.State.PENDING,
-        ledger.noteFor(id).orElseThrow().state(),
-        "the door read the re-run running, before any sweep");
-    assertEquals(asked, automations.askedAbout(id).size(), "read, never re-triggered");
-    releaseRequests.sweep();
-    assertEquals(List.of("PENDING"), preRuns(id), "no QA while the re-run runs");
-    assertNull(qaAnnouncedShaOf(id));
-  }
-
   // -----------------------------------------------------------------------------------------
   // Moves
   // -----------------------------------------------------------------------------------------

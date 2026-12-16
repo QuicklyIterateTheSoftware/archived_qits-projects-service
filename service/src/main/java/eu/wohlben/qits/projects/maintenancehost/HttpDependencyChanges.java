@@ -24,7 +24,7 @@ import org.jboss.logging.Logger;
 
 /**
  * The shipped {@link DependencyChanges}: one GET against qits-maintenance (qits-2995, epic
- * qits-2913), on the address and the credential {@link HttpReleaseRequestAutomations} uses — {@code
+ * qits-2913), on the address and the credential qits-maintenance's other clients use — {@code
  * qits.projects.release-requests.maintenance-url} and the {@link MaintenanceBearer} alone, failing
  * closed with no bearer.
  *

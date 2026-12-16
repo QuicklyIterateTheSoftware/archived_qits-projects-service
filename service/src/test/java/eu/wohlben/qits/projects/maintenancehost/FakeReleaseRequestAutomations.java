@@ -10,7 +10,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -28,8 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * the trigger and the read, at whatever fold is asked — and the six other postures are one call
  * each: {@link #answerNothing()} (unreachable), {@link #answerNoStatus()} (the read alone down,
  * qits-1249), {@link #omitNotApplicableFromStatus()} (the read as the real far side answers it,
- * qits-2571), {@link #unconfigure()} (no address at all), {@link #refuseReruns} and {@link
- * #leaveRerunsUnanswered} (sent and not answered in time, qits-1625).
+ * qits-2571) and {@link #unconfigure()} (no address at all).
  */
 @ApplicationScoped
 public class FakeReleaseRequestAutomations implements ReleaseRequestAutomations {
@@ -47,14 +45,9 @@ public class FakeReleaseRequestAutomations implements ReleaseRequestAutomations 
       List<String> sourceBranches,
       boolean unattended) {}
 
-  /** One re-run ask. */
-  public record Rerun(String repositoryName, String requestId, String kind) {}
-
   private final List<Asked> asked = Collections.synchronizedList(new ArrayList<>());
 
   private final List<String> reads = Collections.synchronizedList(new ArrayList<>());
-
-  private final List<Rerun> reruns = Collections.synchronizedList(new ArrayList<>());
 
   /** Per repository name: kind → state, in the order scripted. */
   private final Map<String, Map<String, String>> scripted = new ConcurrentHashMap<>();
@@ -83,8 +76,6 @@ public class FakeReleaseRequestAutomations implements ReleaseRequestAutomations 
 
   private volatile boolean omitNotApplicableFromStatus;
 
-  private volatile Run rerunAnswer;
-
   public List<Asked> asked() {
     return List.copyOf(asked);
   }
@@ -102,10 +93,6 @@ public class FakeReleaseRequestAutomations implements ReleaseRequestAutomations 
   /** How many status reads were made about one request. */
   public long readsOf(String requestId) {
     return reads().stream().filter(requestId::equals).count();
-  }
-
-  public List<Rerun> reruns() {
-    return List.copyOf(reruns);
   }
 
   /**
@@ -148,27 +135,15 @@ public class FakeReleaseRequestAutomations implements ReleaseRequestAutomations 
     configured = false;
   }
 
-  /** The next re-runs are refused with this status and sentence. */
-  public void refuseReruns(int status, String detail) {
-    rerunAnswer = Run.refused(status, detail);
-  }
-
-  /** The next re-runs are sent and not answered in time: the outcome is unknown (qits-1625). */
-  public void leaveRerunsUnanswered(String detail) {
-    rerunAnswer = Run.unknown(detail);
-  }
-
   public void reset() {
     asked.clear();
     reads.clear();
-    reruns.clear();
     scripted.clear();
     failures.clear();
     reachable = true;
     statusReadable = true;
     configured = true;
     omitNotApplicableFromStatus = false;
-    rerunAnswer = null;
   }
 
   @Override
@@ -243,16 +218,6 @@ public class FakeReleaseRequestAutomations implements ReleaseRequestAutomations 
                     .filter(entry -> !NOT_APPLICABLE.equals(entry.state()))
                     .toList())
             : answer);
-  }
-
-  @Override
-  public Run rerun(String repositoryName, String requestId, String kind) {
-    reruns.add(new Rerun(repositoryName, requestId, kind));
-    Run scriptedRun = rerunAnswer;
-    if (scriptedRun != null) {
-      return scriptedRun;
-    }
-    return reachable ? Run.accepted("bump-" + UUID.randomUUID()) : Run.unreachable("down");
   }
 
   private Answer answerAt(String repositoryName, String requestId, String foldSha) {

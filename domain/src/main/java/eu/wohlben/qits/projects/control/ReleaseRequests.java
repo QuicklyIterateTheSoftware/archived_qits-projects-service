@@ -448,9 +448,6 @@ public class ReleaseRequests {
   /** A person's overrides of gate 3, one per (request, upstream request) (qits-914). */
   @Inject ReleaseRequestUpstreamOverrideRepository upstreamOverrides;
 
-  /** The re-run door's way out; the trigger and the read go through {@link #automationRefresh}. */
-  @Inject Instance<ReleaseRequestAutomations> automationPort;
-
   @Inject RepositoryRepository repositories;
 
   @Inject RepositoryNameRepository names;
@@ -3419,116 +3416,6 @@ public class ReleaseRequests {
             });
     evaluate(id, null);
     return get(id);
-  }
-
-  /**
-   * <b>Run one automation again, now, on this request's current fold</b> — qits-maintenance's re-run
-   * door, forwarded for the release request page's button (epic qits-978). It decides nothing here:
-   * the run's outcome arrives the way every automation outcome does, on the next read of the
-   * request's automations, so the answer is the far side's id and not the request.
-   *
-   * <p>Like the pipeline-phase rerun, a far side's refusal reaches the caller <b>with its status and
-   * its sentence intact</b> — a run already active for (request, kind), the request not open, bumping
-   * off, an unknown kind — because that sentence is the fact the person pressing the button has not
-   * got. No port, or a port with nowhere to ask, or one that could not be reached, is a 503.
-   *
-   * <p><b>A port that sent the ask and got no answer in time is a 504, and never a 503</b>
-   * (qits-1625). The far side may have opened the run before the bound ran out, so "could not be
-   * asked" would tell the person nothing ran when it may have; the sentence says the outcome is
-   * unknown and names where to look instead, and a second press settles it — 409 if the first one
-   * did open the run. The same best-effort reconsideration an accepted run gets is made first,
-   * because it re-reads the truth from the far side rather than assuming either answer.
-   *
-   * @return the far side's id for the run it accepted
-   */
-  public String rerunAutomation(String repoId, String id, String kind) {
-    ReleaseRequest row = requireRequestOf(repoId, id);
-    requireNotQueued(row);
-    if (kind == null || kind.isBlank()) {
-      throw new BadRequestException("Name the automation to run again.");
-    }
-    if (!automationRefresh.configured()) {
-      throw new DomainException(
-          503, "No qits-maintenance is configured, so no automation of this request can be run.");
-    }
-    String repoName =
-        QuarkusTransaction.requiringNew()
-            .call(
-                () ->
-                    repositories
-                        .findByIdOptional(row.repoId)
-                        .flatMap(repository -> names.nameFor(repository))
-                        .orElse(null));
-    ReleaseRequestAutomations.Run run;
-    try {
-      run = automationPort.get().rerun(repoName, id, kind.trim());
-    } catch (RuntimeException e) {
-      // The port says it must not throw; a throw is a port bug, and the caller still gets an answer.
-      LOG.warnf(e, "The automations port threw re-running %s of release request %s", kind, id);
-      run = ReleaseRequestAutomations.Run.unreachable(e.toString());
-    }
-    if (run == null) {
-      run = ReleaseRequestAutomations.Run.unreachable("no answer");
-    }
-    if (run.wasAccepted()) {
-      LOG.infof("Release request %s: %s was asked to run again (%s)", id, kind, run.id());
-      reopenAfterRerun(id);
-      return run.id();
-    }
-    if (run.wasRefused()) {
-      throw new DomainException(
-          run.refusal(),
-          run.detail() == null ? "qits-maintenance refused to run " + kind + " again." : run.detail());
-    }
-    if (run.wasUnknown()) {
-      String named = row.qualifiedId == null ? id : row.qualifiedId;
-      LOG.warnf(
-          "Release request %s: %s was asked to run again and qits-maintenance did not answer (%s);"
-              + " whether it runs is unknown",
-          named, kind, run.detail());
-      // Best effort and self-guarding: it re-reads the automations, so a run that was opened is
-      // learned now rather than on the next sweep.
-      reopenAfterRerun(id);
-      throw new DomainException(
-          504,
-          "qits-maintenance did not answer in time, so whether "
-              + kind.trim()
-              + " was started on "
-              + named
-              + " is unknown: it may have been opened. `qits maintenance automations --request "
-              + named
-              + "` shows it; a second press answers 409 if it was.");
-    }
-    throw new DomainException(
-        503,
-        "qits-maintenance could not be asked to run "
-            + kind
-            + " again"
-            + (run.detail() == null ? "." : ": " + run.detail()));
-  }
-
-  /**
-   * After a re-run was accepted: re-read the automations and, where the automations had rejected the
-   * request and the re-read shows the failure answered, reopen it at this fold (qits-1199) — the
-   * sweep's arm, made at once. Best effort: the run was accepted and nothing here may fail the call.
-   */
-  private void reopenAfterRerun(String id) {
-    try {
-      refreshAutomations(id, null);
-      if (reopenAutomationRejection(id, "a failed automation was asked to run again")) {
-        // The evaluation confirms a FRESH note itself before it could announce QA (qits-1249).
-        evaluate(id);
-      } else {
-        // A re-run pressed on a fold whose note is FRESH and whose QA is not announced yet: the
-        // refresh above leaves a FRESH note alone, so without this the ledger would go on saying
-        // fresh while the re-run runs, and the next sweep would announce QA under it (qits-1249).
-        // Self-guarding — a rejected request, an announced fold or a note that is not FRESH asks
-        // nothing.
-        confirmAutomationsBeforeQa(id, null);
-      }
-    } catch (RuntimeException e) {
-      LOG.warnf(e, "Release request %s: could not reconsider it after a re-run; the sweep will", id);
-    }
   }
 
   /**

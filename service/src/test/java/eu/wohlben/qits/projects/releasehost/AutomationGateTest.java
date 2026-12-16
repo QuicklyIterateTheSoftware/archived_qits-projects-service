@@ -355,49 +355,6 @@ public class AutomationGateTest {
   }
 
   /**
-   * qits-1178: a stale output fails QA, so the request is REJECTED. The rerun door still takes the
-   * automation, and its branch joining re-folds the request and reopens it.
-   */
-  @Test
-  public void aRejectedRequestTakesTheRerunAndItsCommitReopensIt() {
-    automations.answer(plainName, SCREENSHOTS, FakeReleaseRequestAutomations.DEFERRED);
-    String id = create(plainRepoId, "work");
-    String merged = mergedShaOf(plainRepoId, id);
-    redVerdict(plainRepoId, merged);
-    awaitState(plainRepoId, id, "REJECTED");
-
-    String runId =
-        given()
-            .contentType(ContentType.JSON)
-            .header("Authorization", ContractBearers.caller("an-agent", "qits:agent"))
-            .body("{}")
-            .post(base(plainRepoId) + "/" + id + "/automations/" + SCREENSHOTS + "/runs")
-            .then()
-            .statusCode(202)
-            .extract()
-            .path("id");
-    assertTrue(runId.startsWith("bump-"), runId);
-    assertEquals(
-        List.of(new FakeReleaseRequestAutomations.Rerun(plainName, id, SCREENSHOTS)),
-        automations.reruns());
-
-    // The run commits: its branch joins the request through the door qits-maintenance calls.
-    automations.answer(plainName, SCREENSHOTS, "FRESH");
-    given()
-        .contentType(ContentType.JSON)
-        .body(
-            "{\"branch\":\"maintenance/automations/screenshot-baselines/"
-                + id
-                + "\",\"priority\":\"LOWEST\"}")
-        .post(base(plainRepoId) + "/" + id + "/sources")
-        .then()
-        .statusCode(200);
-    awaitFoldToMove(plainRepoId, id, merged);
-    awaitState(plainRepoId, id, "PENDING");
-    assertNull(rejectingRunIdOf(id), "the rejection belonged to the old fold");
-  }
-
-  /**
    * Beside a kind that does not apply, the request waits for the running kind alone, and a waiver
    * leaves the kind that does not apply as it is.
    */
@@ -564,69 +521,6 @@ public class AutomationGateTest {
     releaseRequests.sweep(); // re-read, still failed: the rejection stands
     assertEquals("REJECTED", stateOf(plainRepoId, id));
     assertEquals(merged, mergedShaOf(plainRepoId, id));
-  }
-
-  /**
-   * A re-run of the failed kind that comes back fresh reopens the rejection at the SAME fold — not
-   * a re-arm — and the request then releases on its verdict like any other.
-   */
-  @Test
-  public void aReRunThatComesBackFreshReopensTheRejectionAtTheSameFold() {
-    automations.answer(plainName, SCREENSHOTS, "FAILED");
-    String id = create(plainRepoId, "work");
-    String merged = mergedShaOf(plainRepoId, id);
-    awaitState(plainRepoId, id, "REJECTED");
-
-    // The re-run is pressed while the far side still reads the old failure: nothing reopens yet.
-    given()
-        .contentType(ContentType.JSON)
-        .body("{}")
-        .post(base(plainRepoId) + "/" + id + "/automations/" + SCREENSHOTS + "/runs")
-        .then()
-        .statusCode(202);
-    assertEquals("REJECTED", stateOf(plainRepoId, id));
-
-    // It ends having moved nothing: fresh at this very fold, which the sweep re-reads.
-    Instant armedAtRejection = armedAtOf(id);
-    automations.answer(plainName, SCREENSHOTS, "FRESH");
-    releaseRequests.sweep();
-    awaitState(plainRepoId, id, "PENDING");
-    assertEquals(merged, mergedShaOf(plainRepoId, id), "reopened at the same fold");
-    assertNull(rejectingGateOf(id));
-    assertTrue(
-        armedAtOf(id).isAfter(armedAtRejection),
-        "the reopen stamps armed_at, so a stall from here is its own (qits-1694)");
-    assertEquals(1, automations.askedAbout(id).size(), "re-read, never re-triggered");
-
-    verdict(plainRepoId, merged);
-    awaitState(plainRepoId, id, "RELEASED");
-    assertEquals(1, executor.calls().size());
-    assertEquals(merged, executor.calls().get(0).expectedSha());
-  }
-
-  /** The re-run door re-reads at once: a re-run already running reopens the rejection there. */
-  @Test
-  public void aReRunStillRunningReopensTheRejectionThroughTheDoor() {
-    automations.answer(plainName, SCREENSHOTS, "FAILED");
-    String id = create(plainRepoId, "work");
-    String merged = mergedShaOf(plainRepoId, id);
-    awaitState(plainRepoId, id, "REJECTED");
-
-    automations.answer(plainName, SCREENSHOTS, "RUNNING");
-    given()
-        .contentType(ContentType.JSON)
-        .body("{}")
-        .post(base(plainRepoId) + "/" + id + "/automations/" + SCREENSHOTS + "/runs")
-        .then()
-        .statusCode(202);
-
-    JsonPath reopened = request(plainRepoId, id);
-    assertEquals("PENDING", reopened.getString("state"));
-    assertEquals(merged, reopened.getString("mergedSha"));
-    assertEquals(
-        "Waiting for automations at " + merged.substring(0, 10) + ": Screenshot baselines running",
-        reopened.getString("detail"));
-    assertNull(rejectingGateOf(id));
   }
 
   /**

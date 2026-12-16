@@ -14,7 +14,6 @@ import eu.wohlben.qits.eventstream.control.EventFrame;
 import eu.wohlben.qits.projects.bus.BuildStatusListener;
 import eu.wohlben.qits.projects.contracts.ContractBearers;
 import eu.wohlben.qits.projects.entity.BranchDelivery;
-import eu.wohlben.qits.projects.control.AutomationKinds;
 import eu.wohlben.qits.projects.entity.Project;
 import eu.wohlben.qits.projects.entity.ReleaseRequest;
 import eu.wohlben.qits.projects.entity.ReleaseRequestApproval;
@@ -22,7 +21,6 @@ import eu.wohlben.qits.projects.entity.ReleaseRequestApprovalNotice;
 import eu.wohlben.qits.projects.entity.ReleasedTagPendingMerge;
 import eu.wohlben.qits.projects.entity.Repository;
 import eu.wohlben.qits.projects.entity.RepositoryArchetype;
-import eu.wohlben.qits.projects.maintenancehost.FakeAutomationKinds;
 import eu.wohlben.qits.projects.security.FakeSessionIntrospection;
 import eu.wohlben.qits.projects.security.PersonCheck;
 import eu.wohlben.qits.servicemock.idp.MockIdp;
@@ -51,8 +49,8 @@ import org.junit.jupiter.api.Test;
  * manual-review} only work-item branches whose items are VERIFYING (qits-1560), VERIFIED or DONE
  * (on the wrapper IMPLEMENTING or later, qits-1661; elsewhere IMPLEMENTING or IMPLEMENTED too
  * once the branch is LIVE in every other repository, qits-1969);
- * for an {@code automation:*} or {@code contract:*} hold (qits-1517, rule {@code member-ci-green}),
- * and a {@code config-directory} one (qits-1560), a member repository, never the wrapper, whose work
+ * for a {@code contract:*} hold (qits-1517, rule {@code member-ci-green}) and a {@code
+ * config-directory} one (qits-1560), a member repository, never the wrapper, whose work
  * items are IMPLEMENTING or later; for a listed {@code no-changes} (qits-1568) the {@code
  * manual-review-verified} rule plus a branch naming a work item. A desk approval's note names the
  * rule; the desk never declines.
@@ -86,17 +84,6 @@ public class ReleaseRequestDeskApprovalTest {
 
   @Inject WorkEntityService entities;
 
-  @Inject FakeAutomationKinds automationKinds;
-
-  /** qits-maintenance's catalogue: the entity diagram is acknowledged by an agent or a person. */
-  private static final List<AutomationKinds.Kind> KINDS =
-      List.of(
-          new AutomationKinds.Kind(
-              "entity-diagram",
-              "Entity diagram",
-              List.of(":(glob)docs/database/**"),
-              List.of("agent", "person")));
-
   private String projectId;
   private String otherProjectId;
   private String wrapperRepoId;
@@ -117,7 +104,6 @@ public class ReleaseRequestDeskApprovalTest {
     gitHost.reset();
     foldChanges.reset();
     announcer.reset();
-    automationKinds.reset();
     requestIds.clear();
     activeBuilds.answer(Optional.of(0));
     gitHost.gatedTree("refs/heads/main", Map.of("README.md", "a service"));
@@ -162,7 +148,8 @@ public class ReleaseRequestDeskApprovalTest {
     foldChanges.changes(
         configRepoId,
         List.of(RecordingFoldChanges.file("MODIFIED", ".config/qits/release-requests.yml", null)));
-    // The member repository's fold regenerates the entity diagram: automation:entity-diagram.
+    // The member repository's fold changes ordinary files (no automation catalogue reads them any
+    // more, qits-3989).
     foldChanges.changes(
         memberRepoId,
         List.of(
@@ -202,7 +189,6 @@ public class ReleaseRequestDeskApprovalTest {
               }
             });
     foldChanges.reset();
-    automationKinds.reset();
   }
 
   // ---- manual-review ---------------------------------------------------------------------------
@@ -936,103 +922,24 @@ public class ReleaseRequestDeskApprovalTest {
   // ---- member-ci-green (qits-1517) ------------------------------------------------------------
 
   /**
-   * The owner's case: a member request of a ticket in flight, held by {@code
-   * automation:entity-diagram}, CI green, the project listing {@code automation} — the desk approves
-   * under {@code member-ci-green}.
-   */
-  @Test
-  void theDeskApprovesAMemberRequestOfWorkInFlightWithGreenCi() {
-    automationKinds.answer(KINDS);
-    approves("automation");
-    status(ticket, "IMPLEMENTING");
-    String id = create(memberRepoId, ticketBranch + "-diagram");
-    String fold = mergedShaOf(memberRepoId, id);
-    verdict(memberRepoId, fold);
-
-    JsonPath held = request(memberRepoId, id);
-    assertEquals(
-        List.of("automation:entity-diagram"),
-        held.getList("approvalRequirements.id", String.class));
-    assertEquals(
-        List.of("agent", "desk", "person"),
-        held.getList("approvalRequirements[0].admits", String.class));
-
-    desk(projectId)
-        .body("{\"mergedSha\":\"" + fold + "\",\"note\":\"diagram matches the entity\"}")
-        .post(base(memberRepoId) + "/" + id + "/approve")
-        .then()
-        .statusCode(200)
-        .body("request.approvalRequirements[0].satisfied", equalTo(true))
-        .body("request.approvalRequirements[0].satisfiedBy.approver", equalTo("desk-of-" + projectId));
-    person("ada")
-        .get(base(memberRepoId) + "/" + id + "/approvals")
-        .then()
-        .statusCode(200)
-        .body("approvals[0].roles", equalTo(List.of("desk")))
-        .body(
-            "approvals[0].note",
-            equalTo("delivery desk, rule member-ci-green: diagram matches the entity"));
-  }
-
-  /** Not listed: {@code automation:*} is the request's agent's or a person's, never the desk's. */
-  @Test
-  void anAutomationHoldTheProjectDoesNotListIsNotTheDesks() {
-    automationKinds.answer(KINDS);
-    approves("manual-review", "artifact-declarations");
-    status(ticket, "IMPLEMENTING");
-    String id = create(memberRepoId, ticketBranch + "-diagram");
-    String fold = mergedShaOf(memberRepoId, id);
-    verdict(memberRepoId, fold);
-
-    assertEquals(
-        List.of("agent", "person"),
-        request(memberRepoId, id).getList("approvalRequirements[0].admits", String.class));
-    desk(projectId)
-        .body("{\"mergedSha\":\"" + fold + "\"}")
-        .post(base(memberRepoId) + "/" + id + "/approve")
-        .then()
-        .statusCode(403);
-  }
-
-  /** A red build: the desk does not approve a member request over it. */
-  @Test
-  void aMemberRequestWithRedCiIsRefused() {
-    automationKinds.answer(KINDS);
-    approves("automation");
-    status(ticket, "IMPLEMENTING");
-    String id = create(memberRepoId, ticketBranch + "-diagram");
-    String fold = mergedShaOf(memberRepoId, id);
-    verdict(memberRepoId, fold, "BuildFailed");
-
-    desk(projectId)
-        .body("{\"mergedSha\":\"" + fold + "\"}")
-        .post(base(memberRepoId) + "/" + id + "/approve")
-        .then()
-        .statusCode(403)
-        .body("message", containsString("rule member-ci-green"))
-        .body("message", containsString("FAILED"));
-  }
-
-  /**
-   * The wrapper is never a member request: its automation hold is refused under {@code
+   * The wrapper is never a member request: its config-directory hold is refused under {@code
    * member-ci-green}, even with its ticket VERIFIED and its CI green — the wrapper ships under
    * {@code manual-review-verified} alone.
    */
   @Test
   void aWrapperRequestIsRefusedUnderTheMemberRule() {
-    automationKinds.answer(KINDS);
-    approves("automation");
+    approves("config-directory");
     status(ticket, "VERIFIED");
     foldChanges.changes(
         wrapperRepoId,
-        List.of(RecordingFoldChanges.file("MODIFIED", "docs/database/entities.md", null)));
+        List.of(RecordingFoldChanges.file("MODIFIED", ".config/qits/release-requests.yml", null)));
     String id = create(wrapperRepoId, ticketBranch);
     String fold = mergedShaOf(wrapperRepoId, id);
     verdict(wrapperRepoId, fold);
 
     JsonPath held = request(wrapperRepoId, id);
     assertEquals(
-        List.of("manual-review", "automation:entity-diagram"),
+        List.of("manual-review", "config-directory"),
         held.getList("approvalRequirements.id", String.class));
 
     desk(projectId)
@@ -1044,20 +951,22 @@ public class ReleaseRequestDeskApprovalTest {
         .body("message", containsString("the project's wrapper"));
   }
 
-  /** An item the owner has not let start — REFINED, or still REPORTED — is not work in flight. */
+  /**
+   * An item the owner has not let start — REFINED, or still REPORTED — is not work in flight
+   * (qits-1517; held by config-directory since the automation kinds catalogue is gone, qits-3989).
+   */
   @Test
   void aMemberRequestOfAnItemNotYetStartedIsRefused() {
-    automationKinds.answer(KINDS);
-    approves("automation");
+    approves("config-directory");
     for (String status : List.of("REFINED", "REPORTED")) {
       status(ticket, status);
-      String id = create(memberRepoId, ticketBranch + "-" + status.toLowerCase());
-      String fold = mergedShaOf(memberRepoId, id);
-      verdict(memberRepoId, fold);
+      String id = create(configRepoId, ticketBranch + "-" + status.toLowerCase());
+      String fold = mergedShaOf(configRepoId, id);
+      verdict(configRepoId, fold);
 
       desk(projectId)
           .body("{\"mergedSha\":\"" + fold + "\"}")
-          .post(base(memberRepoId) + "/" + id + "/approve")
+          .post(base(configRepoId) + "/" + id + "/approve")
           .then()
           .statusCode(403)
           .body("message", containsString("rule member-ci-green"))
@@ -1074,22 +983,21 @@ public class ReleaseRequestDeskApprovalTest {
    */
   @Test
   void theDeskApprovesAMemberRequestOfAnExternalBranchWithGreenCi() {
-    automationKinds.answer(KINDS);
-    approves("automation");
+    approves("config-directory");
     status(ticket, "IMPLEMENTING");
     String externalBranch = "external/" + projectId + "-" + ticket.number + "-workstation";
-    String id = create(memberRepoId, externalBranch);
-    String fold = mergedShaOf(memberRepoId, id);
-    verdict(memberRepoId, fold);
+    String id = create(configRepoId, externalBranch);
+    String fold = mergedShaOf(configRepoId, id);
+    verdict(configRepoId, fold);
 
     desk(projectId)
         .body("{\"mergedSha\":\"" + fold + "\",\"note\":\"an outside contribution\"}")
-        .post(base(memberRepoId) + "/" + id + "/approve")
+        .post(base(configRepoId) + "/" + id + "/approve")
         .then()
         .statusCode(200)
         .body("request.approvalRequirements[0].satisfied", equalTo(true));
     person("ada")
-        .get(base(memberRepoId) + "/" + id + "/approvals")
+        .get(base(configRepoId) + "/" + id + "/approvals")
         .then()
         .statusCode(200)
         .body("approvals[0].roles", equalTo(List.of("desk")))
@@ -1101,16 +1009,15 @@ public class ReleaseRequestDeskApprovalTest {
   /** An {@code external/} branch naming no work item is refused exactly like any other. */
   @Test
   void anExternalBranchNamingNoWorkItemIsRefused() {
-    automationKinds.answer(KINDS);
-    approves("automation");
+    approves("config-directory");
     status(ticket, "IMPLEMENTING");
-    String id = create(memberRepoId, "external/no-item-here");
-    String fold = mergedShaOf(memberRepoId, id);
-    verdict(memberRepoId, fold);
+    String id = create(configRepoId, "external/no-item-here");
+    String fold = mergedShaOf(configRepoId, id);
+    verdict(configRepoId, fold);
 
     desk(projectId)
         .body("{\"mergedSha\":\"" + fold + "\"}")
-        .post(base(memberRepoId) + "/" + id + "/approve")
+        .post(base(configRepoId) + "/" + id + "/approve")
         .then()
         .statusCode(403)
         .body("message", containsString("rule member-ci-green"))
@@ -1120,17 +1027,16 @@ public class ReleaseRequestDeskApprovalTest {
   /** An external branch of a ticket not yet started is not work in flight either. */
   @Test
   void anExternalBranchOfAnItemNotYetStartedIsRefused() {
-    automationKinds.answer(KINDS);
-    approves("automation");
+    approves("config-directory");
     status(ticket, "REFINED");
     String externalBranch = "external/" + projectId + "-" + ticket.number + "-workstation";
-    String id = create(memberRepoId, externalBranch);
-    String fold = mergedShaOf(memberRepoId, id);
-    verdict(memberRepoId, fold);
+    String id = create(configRepoId, externalBranch);
+    String fold = mergedShaOf(configRepoId, id);
+    verdict(configRepoId, fold);
 
     desk(projectId)
         .body("{\"mergedSha\":\"" + fold + "\"}")
-        .post(base(memberRepoId) + "/" + id + "/approve")
+        .post(base(configRepoId) + "/" + id + "/approve")
         .then()
         .statusCode(403)
         .body("message", containsString("rule member-ci-green"))

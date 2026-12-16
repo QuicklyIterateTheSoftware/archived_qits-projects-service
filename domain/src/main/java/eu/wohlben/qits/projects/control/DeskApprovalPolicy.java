@@ -4,7 +4,6 @@ import eu.wohlben.qits.projects.control.approval.ApprovalRequirement;
 import eu.wohlben.qits.projects.control.approval.ApprovalRole;
 import eu.wohlben.qits.projects.control.approval.ApprovalStanding;
 import eu.wohlben.qits.projects.control.approval.Approver;
-import eu.wohlben.qits.projects.control.approval.AutomationContentSource;
 import eu.wohlben.qits.projects.control.approval.BranchWorkItems;
 import eu.wohlben.qits.projects.control.approval.ConfigDirectorySource;
 import eu.wohlben.qits.projects.control.approval.ContractChangeSource;
@@ -61,8 +60,8 @@ import org.jboss.logging.Logger;
  *       work to resolve (main-only, or only {@code maintenance/*}) stays the owner's.
  *   <li><b>{@value #ARTIFACT_DECLARATIONS_RULE}</b> — for {@code artifact-declarations}: the two
  *       rules above and nothing more.
- *   <li><b>{@value #MEMBER_CI_GREEN_RULE}</b> (qits-1517) — for the {@code automation:*} and {@code
- *       contract:*} requirements the desk is admitted to, and (qits-1560) a {@code
+ *   <li><b>{@value #MEMBER_CI_GREEN_RULE}</b> (qits-1517) — for the {@code contract:*}
+ *       requirements the desk is admitted to, and (qits-1560) a {@code
  *       config-directory} one (a member request of a dispatched item, held while its work is in
  *       flight): the request's repository is not the project's wrapper
  *       ({@link RepositoryArchetype#PROJECT}), and every branch source other than main is {@code
@@ -103,7 +102,7 @@ public class DeskApprovalPolicy {
   public static final String ARTIFACT_DECLARATIONS_RULE = "artifact-declarations";
 
   /**
-   * The rule a desk approval of an {@code automation:*}, {@code contract:*} (qits-1517) or {@code
+   * The rule a desk approval of a {@code contract:*} (qits-1517) or {@code
    * config-directory} (qits-1560) requirement is made under: a member request whose CI is green, of
    * work in flight.
    */
@@ -160,7 +159,7 @@ public class DeskApprovalPolicy {
    * (qits-1568), under the same {@value #MANUAL_REVIEW_RULE} — it must never fall to {@value
    * #MEMBER_CI_GREEN_RULE}, and {@link #requireAllowed} adds its work condition; then {@code
    * artifact-declarations}; then {@value #MEMBER_CI_GREEN_RULE} for an admitted {@code
-   * automation:*}, {@code contract:*} or {@code config-directory} (qits-1560).
+   * contract:*} or {@code config-directory} (qits-1560).
    *
    * <p>A desk of another project gets its rule too, so the refusal it meets names it.
    */
@@ -188,15 +187,13 @@ public class DeskApprovalPolicy {
   }
 
   /**
-   * An {@code automation:*}, {@code contract:*} or {@code config-directory} (qits-1560)
-   * requirement, which {@link #MEMBER_CI_GREEN_RULE} answers. Asked only of a requirement admitting
+   * A {@code contract:*} or {@code config-directory} (qits-1560) requirement, which {@link #MEMBER_CI_GREEN_RULE} answers. Asked only of a requirement admitting
    * the desk, and {@link ApprovalPolicy#deskAdmissible} has already kept the fail-closed {@code
    * config-directory} readings a person's.
    */
   private static boolean isMemberRequirement(String id) {
     return id != null
-        && (id.startsWith(AutomationContentSource.ID_PREFIX)
-            || id.startsWith(ContractChangeSource.ID_PREFIX)
+        && (id.startsWith(ContractChangeSource.ID_PREFIX)
             || id.equals(ConfigDirectorySource.ID));
   }
 

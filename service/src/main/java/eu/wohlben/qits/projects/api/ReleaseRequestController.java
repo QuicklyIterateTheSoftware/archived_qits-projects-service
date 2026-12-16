@@ -1007,67 +1007,6 @@ public class ReleaseRequestController {
   }
 
   /**
-   * What the automation re-run door answers: the far side's id for the run it accepted. Registered
-   * for reflection because the door returns a plain {@code Response}, so the native image cannot see
-   * this type and every accepted re-run answered 500.
-   */
-  public static record RerunReleaseRequestAutomation() {
-    @io.quarkus.runtime.annotations.RegisterForReflection
-    public record Response(String id) {}
-  }
-
-  /**
-   * Run one <b>release-request automation</b> again, now, on this request's current fold — the
-   * release request page's Re-run button, forwarded to qits-maintenance (epic qits-978).
-   *
-   * <p>Open to the class's three roles and unbound, on {@link #rerunPhase}'s reasoning: it decides
-   * nothing. The run's outcome is read back the way every automation outcome is, and whether the
-   * kind can run again at all is qits-maintenance's call — so a run already active, a request that is
-   * settled, bumping turned off and an unknown kind come back as that service's own status and
-   * sentence. A REJECTED request is not settled (qits-1178): a rerun is how a stale output that
-   * failed QA is regenerated, and its commit re-folds the request and makes it PENDING again.
-   *
-   * <p>A 503 means the ask never reached qits-maintenance and nothing ran; a 504 means it was sent
-   * and not answered in time, so the run may exist (qits-1625) — the two are kept apart because a
-   * caller's next move differs.
-   */
-  @POST
-  @Path("/{requestId}/automations/{kind}/runs")
-  @jakarta.annotation.security.RolesAllowed({"qits:admin", "qits:admin-agent", "qits:desk-admin", "qits:system", "qits:agent"})
-  @Operation(
-      operationId = "rerunReleaseRequestAutomation",
-      summary = "Run one release-request automation again on this request's current fold",
-      description =
-          "kind is the automation's wire name — estate-pins, screenshot-baselines, … — and the"
-              + " ask is forwarded to qits-maintenance, which runs it on the request's current fold"
-              + " now, skipping carry-over and applicability (so a repository's first screenshot"
-              + " references come from here). 202 with the run's id; its outcome shows on the"
-              + " request's automations as every outcome does. A REJECTED request takes it too:"
-              + " this is how a stale output that failed QA is regenerated — the run commits to"
-              + " maintenance/automations/<kind>/<request>, that branch joins or moves, and the"
-              + " request re-folds and is PENDING again. qits-maintenance's refusals pass through"
-              + " with their status and sentence: 409 when one is already active for this request"
-              + " and kind, the request is RELEASED, FINALIZED, OBSOLETE or WITHDRAWN, the request"
-              + " has no fold, or bumping is off; 404"
-              + " for an unknown kind. 404 also for an unknown request or one that is not this"
-              + " repository's, and 503 where qits-maintenance is not configured or cannot be"
-              + " reached — nothing ran. 504 where the ask was sent and qits-maintenance did not"
-              + " answer in time: whether the run was opened is unknown, the sentence names where"
-              + " to look, and a second press answers 409 if it was.")
-  public jakarta.ws.rs.core.Response rerunAutomation(
-      @PathParam("repoId") String repoId,
-      @PathParam("requestId") String requestId,
-      @PathParam("kind") String kind) {
-    requestId = releaseRequests.resolveId(repoId, requestId);
-    return jakarta.ws.rs.core.Response.status(jakarta.ws.rs.core.Response.Status.ACCEPTED)
-        .entity(
-            new RerunReleaseRequestAutomation.Response(
-                releaseRequests.rerunAutomation(repoId, requestId, kind)))
-        .type(MediaType.APPLICATION_JSON)
-        .build();
-  }
-
-  /**
    * @param foldSha the fold being waived, as the caller last saw it — required for {@link
    *     ApproveReleaseRequest#mergedSha}'s reason: a waiver is about content, and a push that lands
    *     first is a 409 naming the fold the request is on now
