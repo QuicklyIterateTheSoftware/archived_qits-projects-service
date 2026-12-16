@@ -126,8 +126,9 @@ public record ProjectConfig(
    * from qits-1560 {@link #CONFIG_DIRECTORY} — the fold changes {@code .config/qits/}, never the
    * fail-closed readings that reuse its id — and from qits-1568 {@link #NO_CHANGES}, the fold adds
    * nothing to main, which the desk clears only for a request naming its work); the other two name a
-   * family (qits-1517): {@link #AUTOMATION} admits the desk to the {@code automation:<kind>}
-   * requirements, and {@link #CONTRACT} to the {@code contract:<slug>} requirements whose consumer
+   * family (qits-1517): {@link #AUTOMATION} named the {@code automation:<kind>} requirements, and
+   * is still accepted but admits nothing since their source went with qits-maintenance's kinds
+   * catalogue (qits-3989), and {@link #CONTRACT} to the {@code contract:<slug>} requirements whose consumer
    * is the request's own project. {@code ApprovalPolicy.admitDesk} is where the names are read.
    *
    * @param enabled whether the loop runs at all; absent is {@code false}
@@ -139,7 +140,10 @@ public record ProjectConfig(
       boolean startRefined,
       Set<String> approves) {
 
-    /** {@code approves} naming every {@code automation:<kind>} requirement (qits-1517). */
+    /**
+     * {@code approves} naming every {@code automation:<kind>} requirement (qits-1517). Still parsed;
+     * admits nothing since qits-3989 retired the source of those requirements.
+     */
     public static final String AUTOMATION = "automation";
 
     /**

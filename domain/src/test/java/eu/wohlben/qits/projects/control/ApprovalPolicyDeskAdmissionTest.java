@@ -19,7 +19,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Which requirement a project's {@code front_desk.delivery.approves} admits its delivery desk to —
  * {@link ApprovalPolicy#deskAdmissible}, the one reading of the list (qits-1517 widened it with the
- * {@code automation} and {@code contract} families, qits-1560 with {@code config-directory}).
+ * {@code automation} and {@code contract} families, qits-1560 with {@code config-directory}; the
+ * {@code automation} family admits nothing since qits-3989).
  */
 class ApprovalPolicyDeskAdmissionTest {
 
@@ -34,31 +35,19 @@ class ApprovalPolicyDeskAdmissionTest {
     return new ApprovalRequirement(id, "because", admits, false, null);
   }
 
+  /**
+   * qits-3989: the source that raised {@code automation:<kind>} requirements read qits-maintenance's
+   * kinds catalogue, which is gone, so the {@code automation} family admits the desk to nothing —
+   * not even a requirement recorded before, which stays its agent's or a person's.
+   */
   @Test
-  void anAutomationRequirementIsAdmittedOnlyWhenTheListNamesAutomation() {
+  void anAutomationRequirementIsNeverAdmitted() {
     ApprovalRequirement diagram = requirement("automation:entity-diagram", AGENT_OR_PERSON);
-    assertTrue(ApprovalPolicy.deskAdmissible(diagram, Set.of("automation"), PROJECT));
-    assertTrue(ApprovalPolicy.deskAdmissible(diagram, EVERYTHING, PROJECT));
-    assertFalse(ApprovalPolicy.deskAdmissible(diagram, Set.of("manual-review"), PROJECT));
-    assertFalse(
-        ApprovalPolicy.deskAdmissible(diagram, Set.of("automation:entity-diagram"), PROJECT),
-        "the list names the family, not a member");
-  }
-
-  /** The source's fail-closed readings ask a person alone, and stay a person's. */
-  @Test
-  void aFailClosedAutomationRequirementIsNeverAdmitted() {
+    assertFalse(ApprovalPolicy.deskAdmissible(diagram, Set.of("automation"), PROJECT));
+    assertFalse(ApprovalPolicy.deskAdmissible(diagram, EVERYTHING, PROJECT));
     assertFalse(
         ApprovalPolicy.deskAdmissible(
             ApprovalRequirement.person("automation:catalogue", "unread", null),
-            EVERYTHING,
-            PROJECT));
-    assertFalse(
-        ApprovalPolicy.deskAdmissible(
-            requirement("automation:catalogue", AGENT_OR_PERSON), EVERYTHING, PROJECT));
-    assertFalse(
-        ApprovalPolicy.deskAdmissible(
-            ApprovalRequirement.person("automation:screenshot-baselines", "unreadable", null),
             EVERYTHING,
             PROJECT));
   }

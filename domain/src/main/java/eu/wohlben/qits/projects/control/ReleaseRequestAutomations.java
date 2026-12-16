@@ -7,7 +7,13 @@ import java.util.Optional;
 /**
  * Ask qits-maintenance where a release request's <b>automations</b> stand at one fold — the
  * regenerations that have to land inside the request before it may release (estate pins, screenshot
- * baselines, whatever kind is added next; epic qits-978) — and forward a person's re-run of one.
+ * baselines, whatever kind is added next; epic qits-978).
+ *
+ * <p><b>No production implementation is left</b> (qits-3989): qits-3382 removed the qits-maintenance
+ * doors the HTTP adapter asked, and release automations now live in qits-release. Shipped, this
+ * service therefore runs in the "absent" posture described below; the port stays as the seam the
+ * suite scripts the automations gate through, which the provider states recorded for this service's
+ * golden masters still depend on.
  *
  * <h2>Why the ask leaves this service at all</h2>
  *
@@ -29,7 +35,7 @@ import java.util.Optional;
  *
  * <p><b>Nothing here may throw.</b> This is asked on the arming path, after a fold has already
  * landed, and an arming must never fail over an enrichment — an implementation turns every failure
- * into {@link Optional#empty()} (or a {@link Run} that says what came of it) itself rather than leaving the caller to
+ * into {@link Optional#empty()} itself rather than leaving the caller to
  * catch it, exactly as {@link DownstreamComponents} does.
  *
  * <p><b>It must be bounded</b> — one short request, never a retry loop. The caller is a fold, and a
@@ -102,70 +108,6 @@ public interface ReleaseRequestAutomations {
 
     public Answer {
       automations = automations == null ? List.of() : List.copyOf(automations);
-    }
-  }
-
-  /**
-   * What a re-run ask came to. Four outcomes and the caller acts on each differently, which is why
-   * this is not an {@code Optional}:
-   *
-   * <ul>
-   *   <li><b>accepted</b> — the far side answered 2xx with its run's id, and the door answers 202
-   *       with it;
-   *   <li><b>refused</b> — the far side said no (a run already active, the request not open, bumping
-   *       off, an unknown kind), and that sentence is one the person pressing the button has not got,
-   *       so it is passed through with its status;
-   *   <li><b>unreachable</b> — the ask never reached the far side, or reached it and was not served
-   *       (no address, a connect that failed, a 5xx, this hop's credential refused, an answer that
-   *       does not parse): nothing ran, and the door answers 503;
-   *   <li><b>unknown</b> (qits-1625) — the ask was <em>sent</em> and no answer came back in time.
-   *       The far side may well have opened the run before the bound ran out, so this is neither "it
-   *       ran" nor "nothing ran", and the door must say exactly that rather than round it to either:
-   *       it answers 504 with a sentence naming where to look. It is kept apart from unreachable
-   *       because the caller's next move differs — after an unreachable a second press is the remedy,
-   *       after an unknown a second press is answered 409 if the first one did open the run.
-   * </ul>
-   *
-   * @param id the far side's row id; set only when accepted
-   * @param refusal the far side's status (a 4xx) when it refused; null otherwise
-   * @param detail the far side's sentence on a refusal, why it could not be asked, or how long it
-   *     was waited for when the outcome is unknown
-   * @param unknown true only on the fourth outcome: sent, and no answer within the bound
-   */
-  record Run(String id, Integer refusal, String detail, boolean unknown) {
-
-    public static Run accepted(String id) {
-      return new Run(id, null, null, false);
-    }
-
-    public static Run refused(int status, String detail) {
-      return new Run(null, status, detail, false);
-    }
-
-    public static Run unreachable(String detail) {
-      return new Run(null, null, detail, false);
-    }
-
-    /**
-     * The ask was sent and the far side did not answer within the bound (qits-1625): whether it
-     * opened the run is not known here. Never use it for a connect that failed — then nothing
-     * reached the far side and the outcome is {@link #unreachable}.
-     */
-    public static Run unknown(String detail) {
-      return new Run(null, null, detail, true);
-    }
-
-    public boolean wasAccepted() {
-      return id != null;
-    }
-
-    public boolean wasRefused() {
-      return refusal != null;
-    }
-
-    /** Whether the ask was sent and never answered, so the run may or may not exist (qits-1625). */
-    public boolean wasUnknown() {
-      return unknown;
     }
   }
 
@@ -267,13 +209,4 @@ public interface ReleaseRequestAutomations {
    * with no row there is simply not listed. Empty when the read could not be made.
    */
   Optional<Answer> status(String repositoryName, String requestId, String foldSha);
-
-  /**
-   * Re-run one kind on the request's current fold now — the operator's door, forwarded. The
-   * repository travels so a request's <em>first</em> run of a kind (nothing asked about yet) can be
-   * addressed.
-   *
-   * @return what came of it; never null and never thrown
-   */
-  Run rerun(String repositoryName, String requestId, String kind);
 }

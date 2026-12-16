@@ -682,8 +682,7 @@ class GoldenMasterRecordingTest {
    * every detail state ({@link ProviderStates#RELEASE_REQUEST_DETAILS}), and each door it offers,
    * recorded where it answers: decline, withdraw and the source priority on the request awaiting
    * approval; approve where the build still runs (a green one would start a release inside the
-   * call); a pipeline rerun per phase; the automation rerun and the waiver where an automation
-   * failed; the upstream override where gate 3 holds (qits-914). Plus the project-wide list and its
+   * call); a pipeline rerun per phase; the waiver where an automation failed; the upstream override where gate 3 holds (qits-914). Plus the project-wide list and its
    * withdraw.
    */
   private static List<Interaction> withReleaseRequests(List<Interaction> base) {
@@ -820,29 +819,7 @@ class GoldenMasterRecordingTest {
             "POST",
             request + "/pipeline/QA/rerun",
             null));
-    // A REJECTED request takes an automation's rerun too (qits-1178): that is how a stale output
-    // that failed QA is regenerated.
-    all.add(
-        new Interaction(
-            ProviderStates.A_RELEASE_REQUEST_REJECTED_BY_ITS_BUILD,
-            "rerunReleaseRequestAutomation",
-            "POST",
-            request + "/automations/screenshot-baselines/runs",
-            202,
-            null,
-            null,
-            null));
     String held = ProviderStates.A_RELEASE_REQUEST_HELD_BY_A_FAILED_AUTOMATION;
-    all.add(
-        new Interaction(
-            held,
-            "rerunReleaseRequestAutomation",
-            "POST",
-            request + "/automations/estate-pins/runs",
-            202,
-            null,
-            null,
-            null));
     all.add(
         write(
             held,

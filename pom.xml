@@ -225,8 +225,8 @@
              scope at the declaration site; a pin in <properties> like every other qits jar, so
              qits-maintenance bumps it when the consumer releases a changed pact (its PomParser
              reads pins regardless of scope). -->
-        <qits.landing-app-pacts-qits-projects-service.version>2026.1210.184953</qits.landing-app-pacts-qits-projects-service.version>
-        <qits.platform-access-monorepo-pacts-qits-projects-service.version>2026.1209.215533</qits.platform-access-monorepo-pacts-qits-projects-service.version>
+        <qits.landing-app-pacts-qits-projects-service.version>2026.1216.34818</qits.landing-app-pacts-qits-projects-service.version>
+        <qits.platform-access-monorepo-pacts-qits-projects-service.version>2026.1213.190414</qits.platform-access-monorepo-pacts-qits-projects-service.version>
         <qits.maintenance-service-pacts-qits-projects-service.version>2026.1208.115504</qits.maintenance-service-pacts-qits-projects-service.version>
         <qits.bootstrap-cli-pacts-qits-projects-service.version>2026.1103.103841</qits.bootstrap-cli-pacts-qits-projects-service.version>
         <qits.ci-service-pacts-qits-projects-service.version>2026.1208.122225</qits.ci-service-pacts-qits-projects-service.version>
@@ -252,10 +252,10 @@
              like every other pin; do not hand-edit them to chase a release. -->
         <qits.githost-golden-masters.version>2026.1210.192612</qits.githost-golden-masters.version>
         <qits.workspaces-golden-masters.version>2026.1211.2012</qits.workspaces-golden-masters.version>
-        <qits.maintenance-golden-masters.version>2026.1210.193633</qits.maintenance-golden-masters.version>
+        <qits.maintenance-golden-masters.version>2026.1212.92420</qits.maintenance-golden-masters.version>
         <qits.events-golden-masters.version>2026.1210.191756</qits.events-golden-masters.version>
         <qits.ci-golden-masters.version>2026.1210.142431</qits.ci-golden-masters.version>
-        <qits.idp-golden-masters.version>2026.1209.123506</qits.idp-golden-masters.version>
+        <qits.idp-golden-masters.version>2026.1215.110042</qits.idp-golden-masters.version>
         <qits.deployments-golden-masters.version>2026.1210.102255</qits.deployments-golden-masters.version>
         <qits.containers-golden-masters.version>2026.1210.152914</qits.containers-golden-masters.version>
         <qits.projects-daemon-golden-masters.version>2026.1129.204100</qits.projects-daemon-golden-masters.version>

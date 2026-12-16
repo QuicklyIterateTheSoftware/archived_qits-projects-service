@@ -4391,26 +4391,6 @@
           }
         },
         {
-          "operationId": "rerunReleaseRequestAutomation",
-          "method": "POST",
-          "path": "/projects/api/repositories/{repositoryId}/release-requests/{requestId}/automations/estate-pins/runs",
-          "status": 202,
-          "file": "a-release-request-held-by-a-failed-automation/rerunReleaseRequestAutomation.json",
-          "frozen": {
-            "ids": [],
-            "instants": [],
-            "strings": [
-              "$.id"
-            ],
-            "listFilteredTo": null
-          },
-          "publishes": [
-            "ApprovalRequirementChanged",
-            "ReleaseRequestChanged",
-            "ReleaseRequestStateChanged"
-          ]
-        },
-        {
           "operationId": "waiveReleaseRequestAutomations",
           "method": "POST",
           "path": "/projects/api/repositories/{repositoryId}/release-requests/{requestId}/automations/waivers",
@@ -4717,21 +4697,6 @@
               "$.request.detail",
               "$.request.qualityGates[*].detail",
               "$.request.qualityGates[*].checks[*].name"
-            ],
-            "listFilteredTo": null
-          }
-        },
-        {
-          "operationId": "rerunReleaseRequestAutomation",
-          "method": "POST",
-          "path": "/projects/api/repositories/{repositoryId}/release-requests/{requestId}/automations/screenshot-baselines/runs",
-          "status": 202,
-          "file": "a-release-request-rejected-by-its-build/rerunReleaseRequestAutomation.json",
-          "frozen": {
-            "ids": [],
-            "instants": [],
-            "strings": [
-              "$.id"
             ],
             "listFilteredTo": null
           }

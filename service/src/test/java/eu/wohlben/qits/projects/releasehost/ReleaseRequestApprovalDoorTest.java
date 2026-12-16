@@ -56,15 +56,15 @@ import org.junit.jupiter.api.Test;
  * them. Asserting only the 403s would pass just as well against a class that had lost {@code
  * qits:system} altogether, which would break the bump robot and every peer that opens a request.
  *
- * <p><b>Since epic qits-978 it also covers the automations waiver and the forwarded re-run</b> — a
- * person's escape for the day qits-maintenance itself is broken, and the one write {@code
- * qits:agent} may press entirely unbound. Both are doors onto rows and a port call rather than a
- * gate of their own kind, so they belong here beside approve and decline on the same reasoning that
+ * <p><b>Since epic qits-978 it also covers the automations waiver</b> — a person's escape for the
+ * day the automations themselves are broken. (The forwarded re-run that sat beside it went with
+ * qits-maintenance's automation doors, qits-3989.) It is a door onto rows rather than a gate of its
+ * own kind, so it belongs here beside approve and decline on the same reasoning that
  * put those two in one class: {@link #anAgentMayNotWaive} is this feature's own load-bearing
  * negative, on {@link #aMachineMayAskAndWithdrawButMayNotSignOff}'s terms — a waiver is a sign-off,
  * so an agent and even an admin asserted through headers alone (no verified session) are refused
  * alike, and only {@link #aPersonsWaiverReleasesTheHeldFold} proves the door is not simply dead.
- * {@code AutomationGateTest} is the gate these two are escapes from, exactly as {@code
+ * {@code AutomationGateTest} is the gate it is an escape from, exactly as {@code
  * ReleaseRequestApprovalGateTest} is this class's own.
  */
 @QuarkusTest
@@ -94,15 +94,15 @@ public class ReleaseRequestApprovalDoorTest {
 
   /**
    * The suite's {@link eu.wohlben.qits.projects.control.ReleaseRequestAutomations}, scripted red for
-   * {@link #automationRepoId} alone — the gate the waiver and the re-run below (epic qits-978) are
-   * escapes from. Every other repository above is left at this fake's default ("no automation
+   * {@link #automationRepoId} alone — the gate the waiver below (epic qits-978) is an escape
+   * from. Every other repository above is left at this fake's default ("no automation
    * applies"), which is why their own tests are unaffected by its presence.
    */
   @Inject FakeReleaseRequestAutomations automations;
 
   /**
    * Holds the automations note the refresh wrote; forgotten in {@link #dropTheFixturesRows} so a
-   * waived or re-run request leaves nothing behind for the next test to read.
+   * waived request leaves nothing behind for the next test to read.
    */
   @Inject AutomationLedger ledger;
 
@@ -172,7 +172,7 @@ public class ReleaseRequestApprovalDoorTest {
                   automationRepoName);
             });
     // A red automation, so a request on this repository is held by the automations gate until it
-    // is waived or re-run (epic qits-978) — see the waiver and re-run tests below.
+    // is waived (epic qits-978) — see the waiver tests below.
     automations.answer(automationRepoName, SCREENSHOTS, "FAILED");
   }
 
@@ -586,87 +586,6 @@ public class ReleaseRequestApprovalDoorTest {
   }
 
   // -----------------------------------------------------------------------------------------
-  // The forwarded re-run (epic qits-978)
-  // -----------------------------------------------------------------------------------------
-
-  @Test
-  public void theRerunIsForwardedAndAnswers202WithTheRunsId() {
-    String id = create(admin(), automationRepoId, "wohlben");
-    held(id);
-
-    String runId =
-        as("an-agent", "qits:agent")
-            .body("{}")
-            .post(base(automationRepoId) + "/" + id + "/automations/" + SCREENSHOTS + "/runs")
-            .then()
-            .statusCode(202)
-            .extract()
-            .path("id");
-
-    assertTrue(runId.startsWith("bump-"), runId);
-    List<FakeReleaseRequestAutomations.Rerun> asked = automations.reruns();
-    assertEquals(1, asked.size());
-    assertEquals(id, asked.get(0).requestId());
-    assertEquals(SCREENSHOTS, asked.get(0).kind());
-    assertEquals(automationRepoName, asked.get(0).repositoryName(), "the repository travels with it");
-  }
-
-  /** The far side's refusal is the fact the person pressing has not got: status and sentence. */
-  @Test
-  public void aRerunRefusalPassesThrough() {
-    String id = create(admin(), automationRepoId, "wohlben");
-    held(id);
-    automations.refuseReruns(409, "screenshot-baselines is already running for this request");
-
-    as("ada", "qits:admin")
-        .body("{}")
-        .post(base(automationRepoId) + "/" + id + "/automations/" + SCREENSHOTS + "/runs")
-        .then()
-        .statusCode(409)
-        .body(
-            "message",
-            org.hamcrest.Matchers.equalTo("screenshot-baselines is already running for this request"));
-  }
-
-  @Test
-  public void aRerunWithNoMaintenanceIs503() {
-    String id = create(admin(), automationRepoId, "wohlben");
-    automations.unconfigure();
-
-    as("ada", "qits:admin")
-        .body("{}")
-        .post(base(automationRepoId) + "/" + id + "/automations/" + SCREENSHOTS + "/runs")
-        .then()
-        .statusCode(503);
-  }
-
-  /**
-   * qits-1625: a re-run qits-maintenance was sent and did not answer in time may have been opened,
-   * so the door answers 504 and says the outcome is unknown and where to look — never that nothing
-   * ran, which is the 503's sentence and would be false here.
-   */
-  @Test
-  public void aRerunLeftUnansweredIs504AndSaysTheOutcomeIsUnknown() {
-    String id = create(admin(), automationRepoId, "wohlben");
-    held(id);
-    automations.leaveRerunsUnanswered("qits-maintenance did not answer within 10 s");
-
-    String message =
-        as("ada", "qits:admin")
-            .body("{}")
-            .post(base(automationRepoId) + "/" + id + "/automations/" + SCREENSHOTS + "/runs")
-            .then()
-            .statusCode(504)
-            .extract()
-            .path("message");
-
-    assertTrue(message.contains("qits maintenance automations"), message);
-    assertTrue(message.contains("is unknown"), message);
-    assertTrue(!message.contains("nothing ran") && !message.contains("could not be asked"), message);
-    assertEquals(1, automations.reruns().size(), "the ask was made once");
-  }
-
-  // -----------------------------------------------------------------------------------------
   // Driving it
   // -----------------------------------------------------------------------------------------
 
@@ -771,7 +690,7 @@ public class ReleaseRequestApprovalDoorTest {
   /**
    * A green verdict on {@link #automationRepoId}, after which only its scripted red automation
    * stands in the way — and since qits-1199 it REJECTS the request — the fixture {@link
-   * #aPersonsWaiverReleasesTheHeldFold} and the rerun tests below all start from.
+   * #aPersonsWaiverReleasesTheHeldFold} and the waiver tests below all start from.
    */
   private String held(String id) {
     String merged = mergedShaOf(automationRepoId, id);
