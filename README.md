@@ -3,6 +3,12 @@
 The **project, repository and planning** context of [qits](https://github.com/QuicklyIterateTheSoftware),
 extracted from the monorepo with its history (see `migration-plan.md` §3.1 there).
 
+**Not deployed (qits-3398).** `qits-projects-goservice` serves `projects.qits.<domain>` since
+2026-12-11 (qits-3397), and the Java application `qits-projects` is retired. This repository has no
+`.config/qits/deployments.yml`, so a release publishes its contracts (golden masters, pacts, API
+document) and finalizes without a deployment. It stays until the Go service publishes those
+contracts itself; then the repository is archived.
+
 ## What it owns
 
 A **project is its wrapper repository.** It starts as a single repository and grows into a
