@@ -252,7 +252,7 @@
              like every other pin; do not hand-edit them to chase a release. -->
         <qits.githost-golden-masters.version>2026.1215.14125</qits.githost-golden-masters.version>
         <qits.workspaces-golden-masters.version>2026.1211.2012</qits.workspaces-golden-masters.version>
-        <qits.maintenance-golden-masters.version>2026.1216.170033</qits.maintenance-golden-masters.version>
+        <qits.maintenance-golden-masters.version>2026.1216.220434</qits.maintenance-golden-masters.version>
         <qits.events-golden-masters.version>2026.1210.191756</qits.events-golden-masters.version>
         <qits.ci-golden-masters.version>2026.1210.142431</qits.ci-golden-masters.version>
         <qits.idp-golden-masters.version>2026.1215.110042</qits.idp-golden-masters.version>
